@@ -1,5 +1,7 @@
 # Everything carries the cannyboiz name
 
+The [Urixel decision](0005-urixel-plugin.md) supersedes this decision for the plugin and marketplace. The skill names still follow it.
+
 The skills, plugin and marketplace in this repo are named `cannyboiz` (`cannyboiz-typescript-style`, `cannyboiz-dependency-management`, `cannyboiz@cannyboiz`), not `kanku`, so every name seen after installing matches the install address `CannyBoiz/skills`. The rename happened before the plugin first shipped, when it cost about 20 lines here and one opt-in in `ez-dk-citizen`; every later opt-in and install would have raised that cost.
 
 ## Considered Options

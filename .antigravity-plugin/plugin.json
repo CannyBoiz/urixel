@@ -1,19 +1,19 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "cannyboiz",
-  "displayName": "CannyBoiz",
+  "name": "urixel",
+  "displayName": "Urixel",
   "version": "1.0.0",
   "description": "CannyBoiz's conventions for server-side TypeScript and Python, pnpm dependency management, and eval-first ML and LLM features.",
   "skills": [
-    "./plugins/cannyboiz/skills/cannyboiz-typescript-style",
-    "./plugins/cannyboiz/skills/cannyboiz-python-style",
-    "./plugins/cannyboiz/skills/cannyboiz-dependency-management",
-    "./plugins/cannyboiz/skills/cannyboiz-eval-first"
+    "./plugins/urixel/skills/cannyboiz-typescript-style",
+    "./plugins/urixel/skills/cannyboiz-python-style",
+    "./plugins/urixel/skills/cannyboiz-dependency-management",
+    "./plugins/urixel/skills/cannyboiz-eval-first"
   ],
   "author": {
     "name": "CannyBoiz"
   },
-  "repository": "https://github.com/CannyBoiz/skills",
+  "repository": "https://github.com/CannyBoiz/urixel",
   "keywords": [
     "typescript",
     "python",

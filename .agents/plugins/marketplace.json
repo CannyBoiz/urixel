@@ -1,14 +1,14 @@
 {
-  "name": "cannyboiz",
+  "name": "urixel",
   "interface": {
-    "displayName": "CannyBoiz"
+    "displayName": "Urixel"
   },
   "plugins": [
     {
-      "name": "cannyboiz",
+      "name": "urixel",
       "source": {
         "source": "local",
-        "path": "./plugins/cannyboiz"
+        "path": "./plugins/urixel"
       },
       "policy": {
         "installation": "AVAILABLE",
