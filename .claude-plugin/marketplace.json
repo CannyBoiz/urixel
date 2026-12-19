@@ -1,5 +1,5 @@
 {
-  "name": "cannyboiz",
+  "name": "urixel",
   "owner": {
     "name": "CannyBoiz"
   },
@@ -8,15 +8,15 @@
   },
   "plugins": [
     {
-      "name": "cannyboiz",
+      "name": "urixel",
       "description": "CannyBoiz's conventions for server-side TypeScript and Python, pnpm dependency management, and eval-first ML and LLM features.",
       "version": "1.0.0",
-      "source": "./",
+      "source": "./plugins/urixel",
       "skills": [
-        "./cannyboiz-typescript-style",
-        "./cannyboiz-python-style",
-        "./cannyboiz-dependency-management",
-        "./cannyboiz-eval-first"
+        "./skills/cannyboiz-typescript-style",
+        "./skills/cannyboiz-python-style",
+        "./skills/cannyboiz-dependency-management",
+        "./skills/cannyboiz-eval-first"
       ]
     }
   ]

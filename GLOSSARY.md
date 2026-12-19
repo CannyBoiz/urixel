@@ -5,11 +5,14 @@ Agent skills that carry CannyBoiz's conventions into every repo CannyBoiz works 
 ## Language
 
 **CannyBoiz**:
-The owner whose conventions these skills encode, and the name every skill, plugin and marketplace here carries (`cannyboiz` where a name must be lowercase).
+The owner whose conventions these skills encode. Each skill keeps its `cannyboiz-` prefix so existing opt-ins still work.
 _Avoid_: Kanku
 
+**Urixel**:
+The plugin and marketplace that distribute CannyBoiz's skills. Codex and Claude Code use `urixel@urixel`. Antigravity uses `urixel`.
+
 **Install**:
-A skill being present on a machine, so Claude Code or Antigravity can load it in any repo there. A machine installs; a repo never does.
+A skill being present on a machine so Codex, Claude Code or Antigravity can load it. User installs are available across repos. Codex can also enable a plugin for one trusted repo through its project config.
 _Avoid_: global installation, opt-in
 
 **Opt-in**:

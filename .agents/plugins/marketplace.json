@@ -1,0 +1,20 @@
+{
+  "name": "urixel",
+  "interface": {
+    "displayName": "Urixel"
+  },
+  "plugins": [
+    {
+      "name": "urixel",
+      "source": {
+        "source": "local",
+        "path": "./plugins/urixel"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

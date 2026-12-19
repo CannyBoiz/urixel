@@ -1,4 +1,4 @@
-"""Copies examples/python-sources-api into cannyboiz-python-style/references/example.md.
+"""Copies examples/python-sources-api into plugins/urixel/skills/cannyboiz-python-style/references/example.md.
 
 Run it after the example project passes its gates, so the example stays one that runs.
 """
@@ -7,7 +7,7 @@ import pathlib
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 root = REPO / "examples" / "python-sources-api"
-out = REPO / "cannyboiz-python-style" / "references" / "example.md"
+out = REPO / "plugins" / "urixel" / "skills" / "cannyboiz-python-style" / "references" / "example.md"
 
 def block(path: str) -> str:
     text = (root / path).read_text().rstrip("\n")
