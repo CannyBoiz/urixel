@@ -26,7 +26,7 @@ Read this when setting up a project, or when adding, upgrading or removing a dep
 | Layout | src layout, one package | Subpackages for real boundaries (R5, R6), enforced by import-linter |
 | Web framework | FastAPI, through `fastapi[standard]` | The extra brings the FastAPI CLI, Uvicorn and `httpx2`, which `TestClient` needs. `[tool.fastapi] entrypoint` lets `fastapi dev` and `fastapi run` find the app |
 | Validation | Pydantic, through FastAPI (R13) | Configuration through `pydantic-settings` (R7) |
-| ORM | SQLAlchemy 2 async, Alembic and psycopg 3 | Not SQLModel, though the FastAPI tutorial uses it ([ADR 0004](../../docs/adr/0004-python-follows-the-python-purist.md)) |
+| ORM | SQLAlchemy 2 async, Alembic and psycopg 3 | Not SQLModel, though the FastAPI tutorial uses it ([ADR 0004](https://github.com/CannyBoiz/skills/blob/main/docs/adr/0004-python-follows-the-python-purist.md)) |
 | Type checker | pyright in strict mode | The CI gate. ty is still in beta on 0.0.x versions, whose diagnostics change between releases; revisit it once it has a stable release |
 | Lint and format | Ruff, configured below | One tool for both |
 | Package boundaries | import-linter, configured below | `lint-imports` is a CI gate |

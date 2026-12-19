@@ -1,0 +1,15 @@
+{
+  "name": "cannyboiz",
+  "version": "1.0.0",
+  "description": "CannyBoiz's conventions for server-side TypeScript and Python, pnpm dependency management, and eval-first ML and LLM features.",
+  "author": {
+    "name": "CannyBoiz"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "CannyBoiz",
+    "shortDescription": "Backend conventions, pnpm dependency management and eval-first development",
+    "category": "Developer Tools",
+    "capabilities": ["Instructions"]
+  }
+}

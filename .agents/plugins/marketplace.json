@@ -1,0 +1,20 @@
+{
+  "name": "cannyboiz",
+  "interface": {
+    "displayName": "CannyBoiz"
+  },
+  "plugins": [
+    {
+      "name": "cannyboiz",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cannyboiz"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

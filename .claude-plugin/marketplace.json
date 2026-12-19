@@ -13,10 +13,10 @@
       "version": "1.0.0",
       "source": "./",
       "skills": [
-        "./cannyboiz-typescript-style",
-        "./cannyboiz-python-style",
-        "./cannyboiz-dependency-management",
-        "./cannyboiz-eval-first"
+        "./plugins/cannyboiz/skills/cannyboiz-typescript-style",
+        "./plugins/cannyboiz/skills/cannyboiz-python-style",
+        "./plugins/cannyboiz/skills/cannyboiz-dependency-management",
+        "./plugins/cannyboiz/skills/cannyboiz-eval-first"
       ]
     }
   ]

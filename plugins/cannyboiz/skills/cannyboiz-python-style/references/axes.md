@@ -1,6 +1,6 @@
 # Where the style stands
 
-*Version 1.0.0 · November 2026 · derived from `cannyboiz-typescript-style` version 9.0.0, following [ADR 0004](../../docs/adr/0004-python-follows-the-python-purist.md)*
+*Version 1.0.0 · November 2026 · derived from `cannyboiz-typescript-style` version 9.0.0, following [ADR 0004](https://github.com/CannyBoiz/skills/blob/main/docs/adr/0004-python-follows-the-python-purist.md)*
 
 Background for `SKILL.md`: what the labels mean here, where the style sits against the Python purist and the TypeScript skill, and what each rule became. Read it to explain why code is shaped this way; the rules themselves live in `SKILL.md`.
 
