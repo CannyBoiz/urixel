@@ -10,7 +10,7 @@
     {
       "name": "urixel",
       "description": "CannyBoiz's conventions for server-side TypeScript and Python, pnpm dependency management, and eval-first ML and LLM features.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "source": "./plugins/urixel",
       "skills": [
         "./skills/cannyboiz-typescript-style",
