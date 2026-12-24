@@ -5,7 +5,7 @@ description: "CannyBoiz's style for server-side Python backends on FastAPI that 
 
 # CannyBoiz Python style
 
-*Version 0.0.1 · December 2026*
+*Version 0.0.2 · December 2026*
 
 The identity of `cannyboiz-typescript-style` (explicit boundaries, explicit dependencies, stable contracts), in Python that a Python developer reads without friction. Where a TypeScript rule conflicts with idiomatic Python, the Python purist wins ([ADR 0004](https://github.com/CannyBoiz/urixel/blob/main/docs/adr/0004-python-follows-the-python-purist.md)). Rules are labelled **KEEP** (the shared identity, written in Python idiom) or **PURIST** (the Python purist's way, chosen over the TypeScript rule). Rule numbers match the TypeScript skill, so R12 is the same concern in both.
 

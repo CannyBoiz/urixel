@@ -9,7 +9,7 @@ Read this when setting up a project, or when adding, upgrading or removing a dep
    ```md
    ## Python style
 
-   Server-side Python follows the `cannyboiz-python-style` skill. Run the update check in its `tooling.md` after dependency work or when asked.
+   Server-side Python follows the `cannyboiz-python-style` skill. Run the update check in its `tooling.md` only when asked.
    ```
 
 2. Install the official FastAPI skill: `uvx library-skills install --skill fastapi --yes --claude`.
@@ -17,6 +17,7 @@ Read this when setting up a project, or when adding, upgrading or removing a dep
 4. Add dependencies at their latest stable release (`uv add "fastapi[standard]" pydantic-settings "sqlalchemy[asyncio]" "psycopg[binary]" alembic`, then `uv add --dev pytest ruff pyright import-linter "testcontainers[postgres]"`), and apply the defaults below.
 5. Run `alembic init -t async migrations` and point `env.py` at the data package ([example.md](example.md)).
 6. Install Matt Pocock's skills, if they're missing (`claude plugin install mattpocock-skills@claude-plugins-official`). Then ask me to run `/mattpocock-skills:setup-matt-pocock-skills`, which only I can invoke: it writes the `## Agent skills` section of `AGENTS.md`, naming the issue tracker and triage labels that the update check's tickets use.
+7. Set up the update bot described in "Checking for updates".
 
 ## Defaults
 
@@ -141,4 +142,6 @@ Before `uv add`, look for an existing helper, a standard library function or a d
 
 ### Checking for updates
 
-Never upgrade on your own. Run `uv lock --upgrade --dry-run` once after dependency work or when asked for an update check. Follow any explicit repo requirement for more frequent checks. The command respects the cooldown, so it lists only releases you could install. Report each available update with its current and target version, the packages that depend on it, and its breaking changes from the release notes. Then ask me. On yes, the upgrade is its own commit, made after the ticket's work and passing every gate. On no, write it as a ticket with the needs-triage label, as the TypeScript repos do.
+Finding updates is a bot's job. On GitHub, use Dependabot's `uv` ecosystem on a weekly schedule, with patch and minor updates grouped, each major in its own PR and no automatic merging. Its default 3-day cooldown is longer than `exclude-newer`. Without CI on every PR, turn on security alerts only.
+
+Never upgrade on your own. Run `uv lock --upgrade --dry-run` only when I ask, or when the repo's own instructions require it. When I ask about one bot PR or package, cover only that one. The command respects the cooldown, so it lists only releases you could install. Report each available update with its current and target version, the packages that depend on it, and its breaking changes from the release notes. Then ask me. On yes, the upgrade is its own commit, made after the ticket's work and passing every gate. On no, write it as a ticket with the needs-triage label, as the TypeScript repos do.
