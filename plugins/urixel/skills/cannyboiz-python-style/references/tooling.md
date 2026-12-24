@@ -49,7 +49,17 @@ entrypoint = "<package>.main:app"
 extend-exclude = ["migrations/versions"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "FAST", "ANN", "DTZ", "T20"]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "FAST", "ANN", "DTZ", "T20", "PGH003", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.environ".msg = "R7: Read configuration through Settings."
+"os.getenv".msg = "R7: Read configuration through Settings."
+"fastapi.HTTPException".msg = "R8: Raise a ProblemError subclass for a domain failure."
+"fastapi.exceptions.HTTPException".msg = "R8: Raise a ProblemError subclass for a domain failure."
+"typing.cast".msg = "R14: Parse or narrow the value."
+"unittest.mock.Mock".msg = "R17: Inject a strict_fake."
+"unittest.mock.MagicMock".msg = "R17: Inject a strict_fake."
+"unittest.mock.patch".msg = "R17: Override the dependency or use monkeypatch for runtime globals."
 
 [tool.pyright]
 include = ["src", "tests"]
@@ -103,12 +113,16 @@ allow_indirect_imports = true
 ```
 
 - `ANN` enforces R2's annotations, `FAST` flags a redundant `response_model` and a `Depends()` default outside `Annotated`, and `ASYNC` catches common blocking calls inside `async def`.
+- `TID251` catches the listed imports and attribute uses. Pydantic reads the environment itself. Keep Starlette's `HTTPException` for R10 and `create_autospec` for R17. If a custom settings source in `settings.py` needs direct access or a third-party call genuinely needs `patch`, explain why on that line with `# noqa: TID251`. Keep the other bans active.
+- `PGH003` catches blanket `# type: ignore` comments. Review specific ignores against R14 too. The existing `RUF` selection includes `RUF100` for unused suppressions.
 - `allow_indirect_imports` lets `web` import `data`, which imports SQLAlchemy; without it, the forbidden contract also fails on that indirect chain.
 - Generated migrations are excluded from Ruff, and pyright checks only `src` and `tests`.
 
 ## Dependencies
 
 The `cannyboiz-dependency-management` skill covers pnpm only. Until a uv version of it exists, these rules hold in Python repos.
+
+Before `uv add`, look for an existing helper, a standard library function or a declared dependency that does the job. Keep small, well-defined transformations local and test them. Use maintained libraries for protocols, validation, database access and security. For each new package, give the reason in the change summary. Honor an explicit package request.
 
 ### Version policy
 

@@ -1,19 +1,22 @@
 # Tooling
 
-Read this when setting up a project, together with the tooling section of the path reference ([hono.md](hono.md) or [nestjs.md](nestjs.md)). In an existing repo, its tooling is a convention (`SKILL.md` step 1): change a tool only through a migration ticket.
+Read this when setting up a project, together with the tooling section of the path reference ([hono.md](hono.md) or [nestjs.md](nestjs.md)). In an existing repo, its tooling is a convention (`style.md` step 1): change a tool only through a migration ticket.
 
 ## Setting up a project
 
-1. Add the opt-in to the new repo's `AGENTS.md`, so later sessions load the skill:
+1. For a new repo, scope the `AGENTS.md` opt-in to framework choice and requested style work.
 
    ```md
    ## TypeScript style
 
-   Server-side TypeScript follows the `cannyboiz-typescript-style` skill.
+   Follow nearby TypeScript code and project checks. Use `cannyboiz-typescript-style` for a new backend choice or an explicit style request.
+   Test each changed route's failure cases, including missing records where applicable. Check that the numeric Problem Details status matches the HTTP response.
    ```
 
 2. Add dependencies and set up pnpm with the `cannyboiz-dependency-management` skill.
 3. Apply the defaults below, then the path's.
+
+Run the path's linter in CI. Check the installed version against the sample config and test each exception with a failing use outside the allowed file. The property checks flag every literal `vi.mock` access regardless of its argument. Use injected fakes (R17). Review aliases and indirect calls separately.
 
 ## Version policy
 

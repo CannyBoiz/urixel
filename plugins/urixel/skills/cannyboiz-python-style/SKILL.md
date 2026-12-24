@@ -5,6 +5,8 @@ description: "CannyBoiz's style for server-side Python backends on FastAPI that 
 
 # CannyBoiz Python style
 
+*Version 0.0.1 · December 2026*
+
 The identity of `cannyboiz-typescript-style` (explicit boundaries, explicit dependencies, stable contracts), in Python that a Python developer reads without friction. Where a TypeScript rule conflicts with idiomatic Python, the Python purist wins ([ADR 0004](https://github.com/CannyBoiz/urixel/blob/main/docs/adr/0004-python-follows-the-python-purist.md)). Rules are labelled **KEEP** (the shared identity, written in Python idiom) or **PURIST** (the Python purist's way, chosen over the TypeScript rule). Rule numbers match the TypeScript skill, so R12 is the same concern in both.
 
 The skill covers server-side Python backends on FastAPI that aren't ML or AI work: routes, the data package, contracts and their tests. A service whose main job is serving a model is out of scope, and so are training scripts, notebooks, eval harnesses and data pipelines; don't apply these rules to them. In an ordinary backend that calls a model, the call is a model seam, built by `cannyboiz-eval-first`. Everything around it follows this skill, and the model's client is an I/O client like any other (R7). When the user asks why code is shaped this way, or how it compares to typical Python or to the TypeScript skill, read [references/axes.md](references/axes.md).
@@ -13,7 +15,7 @@ The skill covers server-side Python backends on FastAPI that aren't ML or AI wor
 
 1. **Read the repo's conventions**: `AGENTS.md` / `CLAUDE.md`, ADRs, specs, and patterns the code applies consistently. A convention the repo has decided wins over any rule here; the rules fill what the repo leaves open. Where the repo and a rule differ, write the task in the repo's style, and end your report by proposing a migration ticket that converts the whole convention in one PR, unless the repo's tracker already has one. Each repo keeps one convention per concern.
 2. **Check the framework.** `pyproject.toml` decides. On FastAPI, every rule applies. On another framework (Django, Litestar, Flask), apply only the framework-neutral rules (R2, R3, R6, R11, R12, R13's model rules, R14, R15, R18) and say so in your report. A new backend is FastAPI.
-3. **Setting up a project**: read [references/tooling.md](references/tooling.md) first. It also holds the dependency rules.
+3. **For project setup, lint configuration or dependency work**, read [references/tooling.md](references/tooling.md) first.
 4. **Write** by the rules here, copying the shapes the repo's code already uses. Read [references/example.md](references/example.md) only in a new project, or for a shape the repo doesn't have yet.
 5. **Done** when every rule, R1 to R19, has been checked against the change, each difference from a rule is either fixed or follows a named repo convention, and the gates pass: `ruff format --check`, `ruff check`, `pyright`, `lint-imports`, `pytest` and `pytest -m integration`. If Docker isn't running, the integration tier can't run: say so in your report instead of calling the work done. Before finishing, check the change against [references/pitfalls.md](references/pitfalls.md).
 
@@ -50,7 +52,7 @@ The skill covers server-side Python backends on FastAPI that aren't ML or AI wor
 - Domain terms keep their glossary capitalization in messages: "A Source with this URL already exists."
 - Tests are `test_*.py` under `tests/`, mirroring the package's path. Tests needing real infrastructure live in `tests/integration/` and carry the `integration` marker.
 - Imports are absolute: `from sources_api.data import Store`.
-- Comments and docstrings explain *why*, in one or two sentences.
+- Comment only when the code cannot show the reason. Link upstream workarounds to their source. Keep follow-up work in the tracker and preserve the docstrings R17 calls for.
 - Ruff's formatter decides formatting.
 
 ### Structure
@@ -209,6 +211,8 @@ Keep feature code at levels 1 and 2. Each level-3 helper gets a one-line comment
 1. **Behaviour, through HTTP.** Route tests send requests with FastAPI's `TestClient` and assert what a client sees: status, Problem Details `code`, body, headers, and persisted effects observed through later requests. Run two tiers: a default tier that overrides dependencies with fakes, using the client without `with`, so the lifespan doesn't run and nothing connects; and an integration tier, `pytest -m integration`, on real PostgreSQL from testcontainers, with the migrations applied and the client used in a `with` block.
 2. **The schema, where it's defined.** Write rows directly and assert that PostgreSQL accepts or rejects them: constraints, cascades, and each migration's upgrade and downgrade.
 3. **Faults HTTP can't cause, through the session.** Inject a forced rollback or a held lock.
+
+Run Ruff, pyright, import-linter and the default tests while editing. Run the PostgreSQL tier before handoff. For a stable invariant with many inputs, such as a serialization round trip, consider a property test with Hypothesis if examples leave gaps.
 
 An effect a client can't observe through HTTP, such as a storage cleanup, is asserted on the fake: `fake.delete_object.assert_awaited_once_with(key)`. Everything else is asserted on what a client sees or what the database stores. Name each test as a sentence that describes behaviour: `test_a_duplicate_source_url_answers_409_source_url_conflict`.
 

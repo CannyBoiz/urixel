@@ -1,28 +1,25 @@
 ---
 name: cannyboiz-dependency-management
-description: "CannyBoiz's dependency management for pnpm workspaces: adding dependencies at the latest stable release behind pnpm's release-age gate, supply-chain settings in pnpm-workspace.yaml, pinning pnpm without Corepack, an update check with a blast-radius report at the end of every ticket, and choosing an update bot. Use in a pnpm repo when adding, upgrading or removing a dependency, fixing a failing install, changing pnpm settings, setting up dependency updates, or when AGENTS.md says to run this skill's update check. Not for Python or uv repos: cannyboiz-python-style covers their dependencies and update check."
+description: "Use for pnpm dependency changes, failed installs, package manager configuration, update bots or requested update checks. Skip routine coding and verification installs. Python and uv use cannyboiz-python-style."
 ---
 
 # CannyBoiz dependency management
 
-*Version 2.1.0 · December 2026 · split out of `cannyboiz-typescript-style` version 7.0.0*
+*Version 0.0.1 · December 2026 · split out of `cannyboiz-typescript-style` version 7.0.0*
 
 Which version of a dependency gets installed, how pnpm and its supply-chain settings are configured, and how updates are found and approved. In an existing repo, its tooling is a convention: change a tool only through a migration ticket.
 
-## Setting up a project
+Use [setup](references/setup.md) only for the relevant task.
 
-1. Add the opt-in to the repo's `AGENTS.md`. It's the only trigger for the update check, since this skill otherwise loads only for dependency tasks:
+- New pnpm workspace → Setting up a project.
+- pnpm configuration, version pins or install policy → Defaults.
+- Update bot → Choosing an update bot. Check the host and CI first. Without CI on every PR, use security alerts only. Explain remaining settings in the reply and leave project documentation alone unless requested.
 
-   ```md
-   ## Dependencies
+## R0 · Justify a new dependency
 
-   Dependency work follows the `cannyboiz-dependency-management` skill. At the end of every ticket, even if nothing changed, run its update check.
-   ```
+Before `pnpm add`, check the workspace, platform APIs and the target package's declared dependencies. Reuse an existing solution when it covers the required behavior. Keep small, well-defined transformations local and test them. Prefer maintained libraries for protocols, validation, database access and security.
 
-2. Look up every version under the version policy; version numbers remembered from training are stale.
-3. Apply the defaults below.
-4. Install Matt Pocock's skills, if they're missing (`claude plugin install mattpocock-skills@claude-plugins-official`). Then ask me to run `/mattpocock-skills:setup-matt-pocock-skills`, which only I can invoke: it writes the `## Agent skills` section of `AGENTS.md`, naming the issue tracker and triage labels that the update check's tickets use.
-5. Set up an update bot that meets the criteria in "Choosing an update bot".
+Honor an explicit package request. When choosing a package yourself, give one sentence in the change summary explaining what it handles and why that justifies its transitive dependencies and upkeep. Apply the version policy in either case.
 
 ## Version policy
 
@@ -40,73 +37,21 @@ Two exceptions:
 
 Never upgrade on your own. Check, report and ask.
 
-- **When.** At the end of every ticket, even if nothing changed. If the registry can't be reached, the report says the check didn't run.
+- **When.** Run once after dependency work or when asked for an update check. Follow any explicit repo requirement for more frequent checks. If the registry can't be reached, the report says the check didn't run.
 - **What counts.** Stable releases only: the `latest` dist-tag, no `next`, `beta` or `rc`, and only once older than `minimumReleaseAge`. `pnpm outdated -r` already applies the gate: its Latest column shows the newest release older than it and hides younger ones. A new Node.js LTS line and a new pnpm release count too. `pnpm outdated` doesn't list them, so look them up by tag, never by the newest version number: pnpm's release is `npm view pnpm dist-tags.latest`, and Node's LTS lines are the entries with an `lts` name in `https://nodejs.org/dist/index.json`. Then check the release is older than the gate: `npm view pnpm time` for pnpm, the entry's `date` for Node. Other container images, such as a database's, don't count: a database major means migrating data, and a bot with CI covers images. Also run `pnpm audit` at the workspace root, which checks every workspace package. Run it even when a bot sends alerts, since it works on any host.
 - **Blast radius**, for each update:
   - current → target version, and whether it's a patch, minor or major
-  - the workspace packages that depend on it, and the files that import it
+  - dependent workspace packages and actual importing file paths from `git grep -l`. Keep the paths in the final report even when grouping updates
   - breaking changes and deprecations between the two versions, from the release notes or migration guide
   - packages that must move with it (for example the `@aws-sdk/*` clients, or `drizzle-orm` with `drizzle-kit`)
   - peer dependency ranges the new version no longer satisfies
   - version pins outside package.json: for pnpm, `packageManager` and the Dockerfiles or CI; for Node, the Dockerfile base images and `@types/node`
   - a risk rating (low, medium or high), with one line on why
-- **Depth.** For a patch or minor update, only read: release notes and grep. For a major, Node or pnpm, also try the upgrade in a throwaway git worktree: run the repo's type-check, test and build commands, report what broke ("7 type errors in 3 files, 2 failing tests"), then delete the worktree. When the update reaches the ORM or the database driver, run the integration tests too, since route tests use injected fakes (`cannyboiz-typescript-style` R17) and never touch the ORM or driver. Otherwise the report says they weren't run.
+- **Depth.** For a patch or minor update, only read: release notes and grep. For a major, Node or pnpm, also try the upgrade in a throwaway git worktree: run the repo's type-check, test and build commands, report what broke ("7 type errors in 3 files, 2 failing tests"), then delete the worktree. When the update reaches the ORM or the database driver, run the integration tests too, since route tests with injected fakes bypass the ORM and driver. Otherwise the report says they weren't run.
 - **Report.** End the report with an "Updates available" section. Advisories come first, each pointing at the hotfix rule. Then each major, as its own entry with its own yes/no. Then all patch and minor updates as one short entry, with one combined blast radius and one yes/no. Then ask me directly.
 - **On yes.** The upgrade is its own commit, made after the ticket's work is committed and never mixed into its diff. Code the upgrade forces you to change follows the release notes and docs of the version now installed, not memory or a newer major's docs, and the type-check, tests and build must pass. If the ticket's work isn't committed yet, write the upgrade as a ticket with the AFK-ready triage label instead, carrying the blast radius.
-- **On no.** Write the declined upgrade as a ticket, carrying the blast radius, in the issue tracker that the `## Agent skills` section of `AGENTS.md` names (step 4 of "Setting up a project"), with the needs-triage label from its triage-label mapping. Never use the AFK-ready label, because an AFK agent would then upgrade without my yes. On GitHub that's an issue carrying that label. A local-markdown tracker takes one file per ticket with a `Status:` line instead, such as `.scratch/dependency-upgrades/issues/NN-<package>-<version>.md` with `Status: needs-triage`. With no tracker, the report is enough.
-- **Already ticketed, or in a bot PR.** Later checks list an update that already has a ticket or an open bot PR ("Choosing an update bot") as one line with its link. When it's picked up, work out or refresh its blast radius first.
-
-## Defaults
-
-| Concern | Default | Notes |
-|---|---|---|
-| pnpm version | Pinned in package.json | No Corepack: the root package.json sets `"packageManager": "pnpm@<exact version>"`. `pmOnFail: ignore` keeps the lockfile one document that GitHub's dependency graph can read, so pnpm doesn't switch itself to that version. CI and container images enforce the pin instead: in GitHub Actions, `pnpm/action-setup` with no `version` input reads `packageManager`; container images and other CI run `npm install --global pnpm@<exact version>`. An upgrade bumps the pin and the images in one change; `pnpm self-update <version>` rewrites the pin |
-| Supply chain | pnpm's supply-chain defaults, written out | The `pnpm-workspace.yaml` snippet below |
-| Update bot | Flexible, meeting the criteria below | Version-update PRs only in a repo with CI |
-
-### pnpm-workspace.yaml
-
-```yaml
-packages:
-  - apps/*
-  - packages/*
-
-# pnpm's supply-chain defaults, written out so a change of default can't loosen them.
-minimumReleaseAge: 1440
-minimumReleaseAgeStrict: true
-blockExoticSubdeps: true
-strictDepBuilds: true
-
-# One-document lockfile, so GitHub's dependency graph reads it; CI and images enforce the pnpm pin.
-pmOnFail: ignore
-
-allowBuilds:
-  esbuild: true
-```
-
-- Writing `minimumReleaseAge` out isn't a no-op. pnpm's built-in default is lenient: when no version in range is old enough, it installs a too-young one and adds it to `minimumReleaseAgeExclude` itself. Set explicitly, the gate is strict and the install fails instead; `minimumReleaseAgeStrict` keeps it strict if that rule changes.
-- `allowBuilds` lists only the dependencies whose build scripts you've reviewed. With `strictDepBuilds`, an unlisted build script fails the install.
-- `blockExoticSubdeps` keeps git and tarball URLs out of transitive dependencies.
-- In an existing two-document lockfile, pnpm keeps its version record even after `pmOnFail: ignore` is set, and answers "Already up to date", even with `--fix-lockfile`. Delete the lockfile's first YAML document by hand, then check that `pnpm install --frozen-lockfile` passes and a normal install doesn't add the record back. Don't regenerate the lockfile instead: that changes resolved versions.
-- pnpm on your machine no longer switches itself to the pin, so keep it at the pinned version with `pnpm self-update <version>`, run outside any repo (inside one, it rewrites the pin). Do it again after each pnpm upgrade.
-- Since pnpm 11, pnpm reads its settings from `pnpm-workspace.yaml` or the global `config.yaml`, not from `.npmrc` ("Pitfalls").
-
-## Choosing an update bot
-
-The update check runs only while an agent works a ticket, and a deployed app can sit idle for months, so a bot runs alongside it. Any bot fits if it:
-
-1. runs on a schedule, whether or not an agent is working, and notifies me of security advisories in the repo's dependencies;
-2. waits out a cooldown on new releases at least as long as `minimumReleaseAge`, so its PRs don't fail to install;
-3. handles pnpm workspaces and updates the one root lockfile;
-4. groups patch and minor updates into one PR, and gives each major its own;
-5. never merges on its own, so I approve every upgrade, as with the update check.
-
-The bot opens version-update PRs only when the repo has CI that runs the type-check, tests and build on every PR. Without CI, it sends security alerts only, and version updates come from the update check.
-
-- **Dependabot**: a GitHub repo that needs nothing beyond the criteria. It's built in: alerts are a repo setting, and the config lives in `.github/dependabot.yml`.
-- **Renovate**: repos on other hosts (GitLab, Bitbucket, Azure DevOps, self-hosted), and repos that need a dashboard issue holding every PR until I tick it (`dependencyDashboardApproval`), or updates to versions in files it doesn't parse on its own, such as `npm install --global pnpm@<version>` in a Dockerfile.
-
-Neither bot reads pnpm's `minimumReleaseAge`, so set its own cooldown: Dependabot's `cooldown` (3 days by default) or Renovate's `minimumReleaseAge` (off by default). Dependabot's cooldown covers version updates only. Its security updates, the PRs it opens to fix an alert, ignore it and can propose a release younger than `minimumReleaseAge`, which then fails to install. Leave security updates off and keep the alerts: a fix that can't wait follows the hotfix rule ("Version policy"). Dependabot alerts, and Renovate's alerts on GitHub, come from GitHub's dependency graph, which reads `pnpm-lock.yaml` only as one YAML document; `pmOnFail: ignore` in the `pnpm-workspace.yaml` snippet keeps it that way.
+- **On no.** Write the declined upgrade as a ticket, carrying the blast radius, in the issue tracker that the `## Agent skills` section of `AGENTS.md` names (see [setup](references/setup.md)), with the needs-triage label from its triage-label mapping. Never use the AFK-ready label, because an AFK agent would then upgrade without my yes. On GitHub that's an issue carrying that label. A local-markdown tracker takes one file per ticket with a `Status:` line instead, such as `.scratch/dependency-upgrades/issues/NN-<package>-<version>.md` with `Status: needs-triage`. With no tracker, the report is enough.
+- **Already ticketed, or in a bot PR.** Later checks list an update that already has a ticket or an open bot PR (see [setup](references/setup.md#choosing-an-update-bot)) as one line with its link. When it's picked up, work out or refresh its blast radius first.
 
 ## Pitfalls
 
@@ -118,8 +63,9 @@ Neither bot reads pnpm's `minimumReleaseAge`, so set its own cooldown: Dependabo
 
 ## Maintaining this skill
 
-- When the skill changes, I bump its version (major.minor.patch) at the top of this file: the major when a rule changes so that existing code would need a migration ticket, the minor for a new rule or guidance, and the patch for fixes that change no rule.
-- Test changes with realistic prompts. Each result ends with an "Updates available" section, or says why the update check didn't run:
-  - "Add date-fns to the data package."
+- During the experimental `0.0.x` series, increment the patch number in `SKILL.md` when this skill changes.
+- Test dependency tasks for an "Updates available" section or a reason the check could not run. Include a routine edit as a negative control.
+  - "Add date-fns to the data package." Install it in that package only.
+  - "Return a UTC date as YYYY-MM-DD for a valid four-digit year." Use the platform and test the date boundary. Leave the manifest and lockfile alone. Skip the update check unless required by the repo.
   - "`pnpm install` fails because a release is younger than `minimumReleaseAge`; fix it."
-  - "Set up automatic dependency updates for this repo." Expected: a bot chosen by the criteria in "Choosing an update bot", and alerts only in a repo with no CI.
+  - "Set up automatic dependency updates for this repo." Use the [bot criteria](references/setup.md#choosing-an-update-bot). Expect alerts only in a repo with no CI.
