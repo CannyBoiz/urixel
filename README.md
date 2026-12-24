@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.1** — This checkout starts a new version series for the plugin and all four skills. The earlier `v1.0.0` and `v2.0.0` tags remain in the release history.
+**Experimental · 0.0.2** — The `0.0.x` series restarts versioning for the plugin and all four skills. The earlier `v1.0.0` and `v2.0.0` tags remain in the release history.
 
 The `urixel` plugin ships four skills for Codex, Claude Code and Antigravity (`agy`). All three use the same [skill files](plugins/urixel/skills/).
 
@@ -13,7 +13,7 @@ The `urixel` plugin ships four skills for Codex, Claude Code and Antigravity (`a
 
 The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0 on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
 
-For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of this version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with `2.0.0`. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
+For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of that version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with `2.0.0`. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
 
 ## Everyday TypeScript work
 

@@ -1,6 +1,6 @@
 {
   "name": "urixel",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "CannyBoiz's conventions for server-side TypeScript and Python, pnpm dependency management, and eval-first ML and LLM features.",
   "author": {
     "name": "CannyBoiz"

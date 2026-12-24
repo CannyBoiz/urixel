@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "urixel",
   "displayName": "Urixel",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "CannyBoiz's conventions for server-side TypeScript and Python, pnpm dependency management, and eval-first ML and LLM features.",
   "skills": [
     "./plugins/urixel/skills/cannyboiz-typescript-style",
