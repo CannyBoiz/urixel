@@ -11,9 +11,9 @@ The `urixel` plugin ships four skills for Codex, Claude Code and Antigravity (`a
 
 ## What we measured
 
-The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested TypeScript style 9.2.0 and dependency management 2.2.0 on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
+The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0 on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
 
-For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared reading the full TypeScript guide for every style rewrite with reading only the sections a rewrite needs. The two fixtures were a Hono and a NestJS repo. Both versions passed all 117 rubric checks. Estimated list-price cost fell by 21% to 23% in each of three batches. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
+For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of this version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with `2.0.0`. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
 
 ## Everyday TypeScript work
 
@@ -53,10 +53,10 @@ codex plugin add urixel@urixel
 ### Claude Code
 
 ```sh
-claude plugin install urixel --marketplace git@github.com:CannyBoiz/urixel.git
+claude plugin install urixel --marketplace CannyBoiz/urixel
 ```
 
-This makes the skills available across repos. The SSH URL needs a GitHub key.
+This makes the skills available across repos.
 
 To use a local checkout, run `claude plugin install urixel --marketplace "$PWD"` from its root and keep it in place.
 
@@ -99,7 +99,7 @@ During the experimental `0.0.x` series, increment the patch number for the plugi
 
 Bump `version` together in `plugins/urixel/.codex-plugin/plugin.json`, the plugin entry in `.claude-plugin/marketplace.json` and `.antigravity-plugin/plugin.json`. Claude Code updates an installed plugin only when that version changes.
 
-Then publish a GitHub release tagged `v<version>` on `main`, with each skill's version in its notes.
+Then publish a GitHub release tagged `v<version>` on `main`, with each skill's version in its notes. Mark it as the latest release (`gh release create --latest`). Otherwise GitHub may keep the label on `v2.0.0`, because it compares dates and versions.
 
 ## Examples
 

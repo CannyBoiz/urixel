@@ -4,12 +4,12 @@ Read this when setting up a project, or when adding, upgrading or removing a dep
 
 ## Setting up a project
 
-1. Add the opt-in to the new repo's `AGENTS.md`, so later sessions load the skill. It's also the only trigger for the update check, since this file otherwise loads only for setup and dependency tasks:
+1. Add the opt-in to the new repo's `AGENTS.md`, so later sessions load the skill:
 
    ```md
    ## Python style
 
-   Server-side Python follows the `cannyboiz-python-style` skill. At the end of every ticket, even if nothing changed, run the update check in its `tooling.md`.
+   Server-side Python follows the `cannyboiz-python-style` skill. Run the update check in its `tooling.md` after dependency work or when asked.
    ```
 
 2. Install the official FastAPI skill: `uvx library-skills install --skill fastapi --yes --claude`.
@@ -59,6 +59,7 @@ select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "FAST
 "typing.cast".msg = "R14: Parse or narrow the value."
 "unittest.mock.Mock".msg = "R17: Inject a strict_fake."
 "unittest.mock.MagicMock".msg = "R17: Inject a strict_fake."
+"unittest.mock.AsyncMock".msg = "R17: Inject a strict_fake."
 "unittest.mock.patch".msg = "R17: Override the dependency or use monkeypatch for runtime globals."
 
 [tool.pyright]
@@ -140,4 +141,4 @@ Before `uv add`, look for an existing helper, a standard library function or a d
 
 ### Checking for updates
 
-Never upgrade on your own. At the end of every ticket, run `uv lock --upgrade --dry-run`, which respects the cooldown, so it lists only releases you could install. Report each available update with its current and target version, the packages that depend on it, and its breaking changes from the release notes. Then ask me. On yes, the upgrade is its own commit, made after the ticket's work and passing every gate. On no, write it as a ticket with the needs-triage label, as the TypeScript repos do.
+Never upgrade on your own. Run `uv lock --upgrade --dry-run` once after dependency work or when asked for an update check. Follow any explicit repo requirement for more frequent checks. The command respects the cooldown, so it lists only releases you could install. Report each available update with its current and target version, the packages that depend on it, and its breaking changes from the release notes. Then ask me. On yes, the upgrade is its own commit, made after the ticket's work and passing every gate. On no, write it as a ticket with the needs-triage label, as the TypeScript repos do.

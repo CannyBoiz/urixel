@@ -10,7 +10,7 @@
    Use `cannyboiz-dependency-management` for pnpm dependency work and requested update checks.
    ```
 
-2. Follow [R0 and the version policy](../SKILL.md) for new packages.
+2. Follow [R0](../SKILL.md#r0--justify-a-new-dependency) for new packages. Look up every version, including pnpm and Node.js, under the [version policy](../SKILL.md#version-policy). Version numbers remembered from training are stale.
 3. Apply the defaults below.
 4. Install Matt Pocock's skills, if they're missing (`claude plugin install mattpocock-skills@claude-plugins-official`). Then ask me to run `/mattpocock-skills:setup-matt-pocock-skills`, which only I can invoke: it writes the `## Agent skills` section of `AGENTS.md`, naming the issue tracker and triage labels that the update check's tickets use.
 5. Set up an update bot that meets the criteria in "Choosing an update bot".
@@ -48,7 +48,7 @@ allowBuilds:
 - `blockExoticSubdeps` keeps git and tarball URLs out of transitive dependencies.
 - In an existing two-document lockfile, pnpm keeps its version record even after `pmOnFail: ignore` is set, and answers "Already up to date", even with `--fix-lockfile`. Delete the lockfile's first YAML document by hand, then check that `pnpm install --frozen-lockfile` passes and a normal install doesn't add the record back. Don't regenerate the lockfile instead: that changes resolved versions.
 - pnpm on your machine no longer switches itself to the pin, so keep it at the pinned version with `pnpm self-update <version>`, run outside any repo (inside one, it rewrites the pin). Do it again after each pnpm upgrade.
-- Since pnpm 11, pnpm reads its settings from `pnpm-workspace.yaml` or the global `config.yaml`, not from `.npmrc` ("Pitfalls").
+- Since pnpm 11, pnpm reads its settings from `pnpm-workspace.yaml` or the global `config.yaml`, not from `.npmrc` ([Pitfalls](../SKILL.md#pitfalls)).
 
 ## Choosing an update bot
 
@@ -65,4 +65,4 @@ The bot opens version-update PRs only when the repo has CI that runs the type-ch
 - **Dependabot**: a GitHub repo that needs nothing beyond the criteria. It's built in: alerts are a repo setting, and the config lives in `.github/dependabot.yml`.
 - **Renovate**: repos on other hosts (GitLab, Bitbucket, Azure DevOps, self-hosted), and repos that need a dashboard issue holding every PR until I tick it (`dependencyDashboardApproval`), or updates to versions in files it doesn't parse on its own, such as `npm install --global pnpm@<version>` in a Dockerfile.
 
-Neither bot reads pnpm's `minimumReleaseAge`, so set its own cooldown: Dependabot's `cooldown` (3 days by default) or Renovate's `minimumReleaseAge` (off by default). Dependabot's cooldown covers version updates only. Its security updates, the PRs it opens to fix an alert, ignore it and can propose a release younger than `minimumReleaseAge`, which then fails to install. Leave security updates off and keep the alerts: a fix that can't wait follows the hotfix rule ("Version policy"). Dependabot alerts, and Renovate's alerts on GitHub, come from GitHub's dependency graph, which reads `pnpm-lock.yaml` only as one YAML document; `pmOnFail: ignore` in the `pnpm-workspace.yaml` snippet keeps it that way.
+Neither bot reads pnpm's `minimumReleaseAge`, so set its own cooldown: Dependabot's `cooldown` (3 days by default) or Renovate's `minimumReleaseAge` (off by default). Dependabot's cooldown covers version updates only. Its security updates, the PRs it opens to fix an alert, ignore it and can propose a release younger than `minimumReleaseAge`, which then fails to install. Leave security updates off and keep the alerts: a fix that can't wait follows the hotfix rule ([Version policy](../SKILL.md#version-policy)). Dependabot alerts, and Renovate's alerts on GitHub, come from GitHub's dependency graph, which reads `pnpm-lock.yaml` only as one YAML document; `pmOnFail: ignore` in the `pnpm-workspace.yaml` snippet keeps it that way.

@@ -45,6 +45,7 @@ select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "FAST
 "typing.cast".msg = "R14: Parse or narrow the value."
 "unittest.mock.Mock".msg = "R17: Inject a strict_fake."
 "unittest.mock.MagicMock".msg = "R17: Inject a strict_fake."
+"unittest.mock.AsyncMock".msg = "R17: Inject a strict_fake."
 "unittest.mock.patch".msg = "R17: Override the dependency or use monkeypatch for runtime globals."
 
 [tool.pyright]

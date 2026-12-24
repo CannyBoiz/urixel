@@ -1,6 +1,6 @@
 ---
 name: cannyboiz-typescript-style
-description: "Choose Hono or NestJS when starting a backend. Use for explicit CannyBoiz TypeScript style requests or a project opt-in. Routine edits in an existing backend follow the repo."
+description: "Use when starting a new TypeScript backend, including choosing Hono or NestJS, for explicit CannyBoiz TypeScript style requests, or when the project's instructions say its TypeScript follows this skill. Other routine edits in an existing backend follow the repo."
 ---
 
 # CannyBoiz TypeScript style
@@ -11,6 +11,8 @@ description: "Choose Hono or NestJS when starting a backend. Use for explicit Ca
 
 Respect a framework the user already chose. In an existing backend, check the target package's `package.json` for `hono` or `@nestjs/core`. Keep that framework.
 
+On standalone Fastify, use Matteo Collina's `fastify-best-practices` skill or the Fastify docs for framework details, and skip the Hono and NestJS references. Where the repo leaves a choice open, keep shared Zod contracts that reject unknown request fields, Problem Details with a stable `code` and `requestId`, database-enforced invariants and HTTP tests for failure cases.
+
 For a new backend with no decision yet, ask **Hono or NestJS?** Recommend one in a single sentence and wait for the answer before creating files or reading any references.
 
 - **Hono** for edge or serverless deployments, cold-start constraints or a small API with one boundary.
@@ -18,8 +20,12 @@ For a new backend with no decision yet, ask **Hono or NestJS?** Recommend one in
 
 ## Use only the guidance the task needs
 
+If the repo's `AGENTS.md` or `CLAUDE.md` says its TypeScript follows this skill, treat every TypeScript change as full style work. Otherwise choose by task:
+
+- **A new backend**, once the framework is chosen, uses [tooling](references/tooling.md), the [full guide](references/style.md) and the chosen framework reference.
 - **Routine changes** follow nearby code and project checks without loading references. Test each changed route's failure cases, including missing records where applicable. Check that the numeric Problem Details status matches the HTTP response. Use the project's database checks for persistence changes.
 - **pnpm dependency work** uses `cannyboiz-dependency-management`.
-- **Project setup or lint configuration** uses [tooling](references/tooling.md) and the chosen framework's tooling section.
+- **Tooling or lint configuration in an existing project** uses [tooling](references/tooling.md) and the chosen framework's tooling section.
 - **Style rewrites in an established project** (including “rewrite this in my style”) start with nearby implementations and tests. Apply the routine change checks above. When existing code leaves a decision open, read only the relevant section of [style](references/style.md), [Hono](references/hono.md) or [NestJS](references/nestjs.md).
-- **Full style work** uses the [full guide](references/style.md) and chosen framework reference for new architecture, comprehensive reviews, explicit requests for the full guide, project requirements or missing local conventions. For a question about a single rule, read only the relevant section.
+- **Full style work** means new architecture, any review against this style, an explicit request for the full guide, or a repo with no conventions to follow. Read the [full guide](references/style.md) and the chosen framework reference.
+- **A question about a single rule** needs only the relevant section. To explain why the style works this way or compare it with typical TypeScript, read [axes](references/axes.md).

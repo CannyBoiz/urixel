@@ -227,7 +227,7 @@ The parameter's type annotation is the one place the schema's type can't flow, s
 
 #### R16 · HTTP tests, the NestJS half (NEST DEFAULT)
 
-A test builds the app from `AppModule` with `Test.createTestingModule`, replaces providers with `overrideProvider` (R17), and creates the app on the `NodeAdapter` through `configureApp` (R19), as production does. It sends requests with `app.inject()`, which needs no listening server. The default tier overrides the feature services. The integration tier overrides nothing and points `DATABASE_URL` at real PostgreSQL. Both tiers supply the configuration `AppModule` validates, through Vitest's `test.env` or a setup file.
+A test builds the app from `AppModule` with `Test.createTestingModule`, replaces providers with `overrideProvider` (R17), and creates the app on the `NodeAdapter` through `configureApp` (R19), as production does. It sends requests with `app.inject()`, which needs no listening server. The default tier overrides the feature services. The integration tier overrides nothing and points `DATABASE_URL` at real PostgreSQL. Both tiers supply the configuration `AppModule` validates, through Vitest's `test.env`, or `vi.stubEnv` in a setup file when a value such as the database URL is known only at runtime.
 
 #### R17 · Strict fakes, the NestJS half (KEEP)
 
