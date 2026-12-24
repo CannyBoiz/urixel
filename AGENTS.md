@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for CannyBoiz/skills, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for CannyBoiz/urixel, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -14,6 +14,8 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Maintaining skills
 
+- When a skill changes, bump the versions listed under [Releases](README.md#releases).
+- `cannyboiz-python-style/references/example.md` is generated. Edit `examples/python-sources-api`, pass its gates, then run `python3 scripts/build-python-example.py`.
 - When a review or eval catches a repeat mistake, try a type, lint rule or test first. Verify one failing case and one allowed case. Keep judgment calls in the skill.
 - On a model upgrade, compare the current skill with `without_skill` on identical fixtures, prompts and grading criteria. Retest any proposed deletion in isolation before removing guidance.
-- Put run reports in the reply or local eval outputs. Add tracked Markdown only when the task or repo convention calls for it.
+- Skill test fixtures, prompts and results are in `.local/evals`, which is untracked. Read its `PROMPTS.md` before starting a run, and put run reports there or in the reply. Add tracked Markdown only when the task or repo convention calls for it.
