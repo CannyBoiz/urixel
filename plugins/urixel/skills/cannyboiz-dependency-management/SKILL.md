@@ -1,6 +1,6 @@
 ---
 name: cannyboiz-dependency-management
-description: "Use for pnpm or Vite+ (`vp`) dependency changes, failed installs, package manager or Node version configuration, update bots or requested update checks. Skip routine coding and verification installs. Python and uv use cannyboiz-python-style."
+description: "Use in pnpm repos, new or existing and with or without Vite+ (`vp`), for dependency changes, failed installs, package manager or Node version configuration, update bots or requested update checks. Skip routine coding and verification installs. Python and uv use cannyboiz-python-style."
 ---
 
 # CannyBoiz dependency management
@@ -8,6 +8,8 @@ description: "Use for pnpm or Vite+ (`vp`) dependency changes, failed installs, 
 *Version 0.0.2 · December 2026 · split out of `cannyboiz-typescript-style` version 7.0.0*
 
 Which version of a dependency gets installed, how pnpm and its supply-chain settings are configured, and how updates are found and approved. In an existing repo, its tooling is a convention: change a tool only through a migration ticket.
+
+This skill covers pnpm repos only. `vp` runs whichever package manager a repo uses, so check that it's pnpm. In any other repo, follow that repo's conventions instead.
 
 Use [setup](references/setup.md) only for the relevant task.
 
@@ -17,7 +19,7 @@ Use [setup](references/setup.md) only for the relevant task.
 
 ## Commands
 
-Vite+ (`vp`) manages Node.js and pnpm on my machine. Use it for package work: `vp add`, `vp install`, `vp outdated`, `vp view` and `vp pm audit`. It runs the repo's pinned pnpm, so pnpm's settings, lockfile and errors apply unchanged. Where `vp` isn't installed, as in CI and containers, run the same subcommand with `pnpm` (`vp pm audit` becomes `pnpm audit`).
+Vite+ (`vp`) manages Node.js and pnpm on my machine. Use it for package work: `vp add`, `vp install`, `vp outdated`, `vp view`, `vp pm audit`, and `vp update -r <package>` for an upgrade I approved (add `--latest` to cross a major). It runs the repo's pinned pnpm, so pnpm's settings, lockfile and errors apply unchanged. Where `vp` isn't installed, as in CI and containers, run the same subcommand with `pnpm` (`vp pm audit` becomes `pnpm audit`).
 
 Run the repo's scripts with pnpm: `pnpm test`, `pnpm lint`, `pnpm build`. The `vp` commands with those names skip `package.json` and run Vite+'s own tools, so `vp lint` can pass in a Biome repo without running Biome.
 

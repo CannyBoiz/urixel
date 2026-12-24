@@ -53,7 +53,7 @@ allowBuilds:
 
 ## Choosing an update bot
 
-A bot finds updates and advisories, so an agent runs the update check only on request. Any bot fits if it:
+A bot finds updates and advisories, so an agent runs the [update check](../SKILL.md#checking-for-updates) only when I ask or the repo's instructions require it. Any bot fits if it:
 
 1. runs on a schedule, whether or not an agent is working, and notifies me of security advisories in the repo's dependencies;
 2. waits out a cooldown on new releases at least as long as `minimumReleaseAge`, so its PRs don't fail to install;
@@ -61,11 +61,13 @@ A bot finds updates and advisories, so an agent runs the update check only on re
 4. groups patch and minor updates into one PR, and gives each major its own;
 5. never merges on its own, so I approve every upgrade, as with the update check.
 
-The bot opens version-update PRs only when the repo has CI that runs the type-check, tests and build on every PR. Without CI, it sends security alerts only, and version updates wait until I ask for a check.
+The bot opens version-update PRs only when the repo has CI that runs the type-check, tests and build on every PR. Without CI, it sends security alerts only, and version updates wait for the next update check.
 
-- **Dependabot**: a GitHub repo that needs nothing beyond the criteria. It's built in: alerts are a repo setting, and the config lives in `.github/dependabot.yml`. It [doesn't update `packageManager`](https://github.com/dependabot/dependabot-core/issues/4830), and its docs don't list `.node-version`, so I ask for those checks.
-- **Renovate**: repos on other hosts (GitLab, Bitbucket, Azure DevOps, self-hosted), and repos that need a dashboard issue holding every PR until I tick it (`dependencyDashboardApproval`), updates to `.node-version`, or updates to versions in files it doesn't parse on its own, such as `npm install --global pnpm@<version>` in a Dockerfile.
+- **Dependabot**: a GitHub repo that needs nothing beyond the criteria. It's built in: alerts are a repo setting, and the config lives in `.github/dependabot.yml`. It [doesn't update `packageManager`](https://github.com/dependabot/dependabot-core/issues/4830), and its docs don't list `.node-version`, so both wait for an update check.
+- **Renovate**: repos on other hosts (GitLab, Bitbucket, Azure DevOps, self-hosted), and repos that need a dashboard issue holding every PR until I tick it (`dependencyDashboardApproval`), updates to `.node-version`, rules for one workspace package (`packageRules` with `matchFileNames`), or updates to versions in files it doesn't parse on its own, such as `npm install --global pnpm@<version>` in a Dockerfile.
 
-When a platform picks one workspace package's versions, as an Expo SDK does, list its dependencies by name under Dependabot's `ignore`, including those it shares with other packages. `exclude-paths` drops that package from the root lockfile, and the frozen install then fails.
+When a platform picks one workspace package's versions, as an Expo SDK does, list its dependencies by name under Dependabot's `ignore`. `exclude-paths` drops that package from the root lockfile, and the frozen install then fails.
+
+`ignore` matches a name across the whole job, so ignoring a dependency that other packages share, such as React or TypeScript, stops its version PRs for all of them. Security alerts still cover it. With Dependabot, ignore the shared ones too, or its PRs move the platform's pins. List them under a comment saying they need an update check at each platform upgrade, and name them in the reply. If those packages need PRs in between, choose Renovate and disable updates for the platform's package by path.
 
 Neither bot reads pnpm's `minimumReleaseAge`, so set its own cooldown: Dependabot's `cooldown` (3 days by default) or Renovate's `minimumReleaseAge` (off by default). Dependabot's cooldown covers version updates only. Its security updates, the PRs it opens to fix an alert, ignore it and can propose a release younger than `minimumReleaseAge`, which then fails to install. Leave security updates off and keep the alerts: a fix that can't wait follows the hotfix rule ([Version policy](../SKILL.md#version-policy)). Dependabot alerts, and Renovate's alerts on GitHub, come from GitHub's dependency graph, which reads `pnpm-lock.yaml` only as one YAML document; `pmOnFail: ignore` in the `pnpm-workspace.yaml` snippet keeps it that way.

@@ -1,6 +1,6 @@
 # Model seams reach eval-first through the AGENTS.md opt-in
 
-`/implement` and `/implement-spec` are Matt Pocock's skills, loaded from a plugin cache that every update overwrites, and they only say to call `tdd` at pre-agreed seams. So the switch to `cannyboiz-eval-first` at a model seam has to come from outside them. An `## Evals` opt-in in each ML repo's `AGENTS.md` routes every seam by R11, and has `/to-spec` record each model seam's eval spec. The skill's description is a backup trigger. The update check in `cannyboiz-dependency-management` was triggered the same way until `0.0.1`. Since `0.0.2` it runs only on request, because a bot finds updates.
+`/implement` and `/implement-spec` are Matt Pocock's skills, loaded from a plugin cache that every update overwrites, and they only say to call `tdd` at pre-agreed seams. So the switch to `cannyboiz-eval-first` at a model seam has to come from outside them. An `## Evals` opt-in in each ML repo's `AGENTS.md` routes every seam by R11, and has `/to-spec` record each model seam's eval spec. The skill's description is a backup trigger. The update check in `cannyboiz-dependency-management` was triggered the same way until `0.0.1`. Since `0.0.2` it runs only on request or when a repo's `AGENTS.md` requires it, because a bot finds updates.
 
 ## Considered Options
 
