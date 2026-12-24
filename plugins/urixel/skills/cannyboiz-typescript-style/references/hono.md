@@ -1,8 +1,8 @@
 # Hono path
 
-Read this when the repo depends on `hono`, or the user chose Hono for a new backend. It holds what `SKILL.md` leaves to the path: R1, R4, R5 and R7 to R10 in full, the Hono half of R3 and R13 to R19, the tooling, the pitfalls and the canonical example.
+Read this when the repo depends on `hono`, or the user chose Hono for a new backend. It holds what `style.md` leaves to the path: R1, R4, R5 and R7 to R10 in full, the Hono half of R3 and R13 to R19, the tooling, the pitfalls and the canonical example.
 
-Ports and adapters, written with functions instead of classes. Rules are labelled **KEEP** or **PURIST**, as in `SKILL.md`.
+Ports and adapters, written with functions instead of classes. Rules are labelled **KEEP** or **PURIST**, as in `style.md`.
 
 ## Docs and other skills
 
@@ -69,7 +69,7 @@ Design the module for the one process that uses it. A module boundary is not a f
 
 #### R7 · Pass dependencies in; wire once in a composition root (KEEP)
 
-Every factory receives what it needs as parameters. One function, `createApp(config)`, creates the real implementations and passes them down. I/O clients are created there and nowhere else: no module-level singletons, no DI container.
+Parse `process.env` once in `apps/backend/src/index.ts`. Every factory receives what it needs as parameters. One function, `createApp(config)`, creates the real implementations and passes them down. I/O clients are created there and nowhere else: no module-level singletons, no DI container.
 
 **Why.** The seam is visible in the code, tests can swap any dependency, and the order of startup and shutdown is explicit.
 
@@ -287,7 +287,6 @@ Read with [tooling.md](tooling.md) when setting up a project.
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "style": { "noNonNullAssertion": "off" },
       "nursery": {
         "noFloatingPromises": "error",
         "useConsistentFunctionStyle": {
@@ -297,11 +296,41 @@ Read with [tooling.md](tooling.md) when setting up a project.
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/backend/src/**/*.ts", "packages/*/src/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": { "noNonNullAssertion": "error", "noProcessEnv": "error" },
+          "nursery": {
+            "noUnsafeTypeAssertion": "error",
+            "noJsRestrictedProperties": {
+              "level": "error",
+              "options": {
+                "entries": [
+                  { "object": "vi", "property": "mock", "message": "R17: Inject a strict fake." }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/backend/src/index.ts"],
+      "linter": { "rules": { "style": { "noProcessEnv": "off" } } }
+    },
+    {
+      "includes": ["apps/backend/src/testing/data-module.ts"],
+      "linter": { "rules": { "nursery": { "noUnsafeTypeAssertion": "off" } } }
+    }
+  ],
   "javascript": { "formatter": { "quoteStyle": "double" } },
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
 }
 ```
 
+- Keep the R7 and R17 exceptions on the exact entry point and fake helper paths. `as const` and `satisfies` still work elsewhere (R14).
 - `useConsistentFunctionStyle` flags only function expressions stored in variables (`const f = function () {}`); declarations and arrow functions both pass (R3).
 - Exclude generated migration folders through `files.includes`, e.g. `"!packages/data/drizzle"`.
 
@@ -319,7 +348,7 @@ Read with [tooling.md](tooling.md) when setting up a project.
 
 ## Canonical example: creating and listing Sources
 
-Every rule applied, with the tooling defaults. This is the shape to copy for a new feature. The contract is the one in `SKILL.md` R13.
+Every rule applied, with the tooling defaults. This is the shape to copy for a new feature. The contract is the one in `style.md` R13.
 
 ### Data module (R1, R5, R8, R9, R12, R15)
 

@@ -1,6 +1,6 @@
 # Where the style stands
 
-*Version 1.0.0 · November 2026 · derived from `cannyboiz-typescript-style` version 9.0.0, following [ADR 0004](https://github.com/CannyBoiz/urixel/blob/main/docs/adr/0004-python-follows-the-python-purist.md)*
+This skill began with `cannyboiz-typescript-style` version 9.0.0 and follows [ADR 0004](https://github.com/CannyBoiz/urixel/blob/main/docs/adr/0004-python-follows-the-python-purist.md).
 
 Background for `SKILL.md`: what the labels mean here, where the style sits against the Python purist and the TypeScript skill, and what each rule became. Read it to explain why code is shaped this way; the rules themselves live in `SKILL.md`.
 
@@ -56,7 +56,7 @@ The two skills disagree on purpose, so a reader comparing them shouldn't "fix" o
 
 ## Maintaining this skill
 
-- When the skill changes, I bump its version (major.minor.patch) at the top of this file: the major when a rule changes so that existing code would need a migration ticket, the minor for a new rule or guidance, and the patch for fixes that change no rule.
+- During the experimental `0.0.x` series, increment the patch number in `SKILL.md` when this skill changes.
 - [example.md](example.md) is copied from a project that passes every gate. Change the project first, run the gates, then copy the files again; never edit the example by hand.
 - Test changes with realistic prompts on a FastAPI repo, then check each result against R1 to R19:
   - "Add a route to delete a Draft Lesson, returning 409 if it isn't a Draft."

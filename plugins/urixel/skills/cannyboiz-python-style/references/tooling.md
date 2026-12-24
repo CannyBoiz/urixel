@@ -4,12 +4,12 @@ Read this when setting up a project, or when adding, upgrading or removing a dep
 
 ## Setting up a project
 
-1. Add the opt-in to the new repo's `AGENTS.md`, so later sessions load the skill. It's also the only trigger for the update check, since this file otherwise loads only for setup and dependency tasks:
+1. Add the opt-in to the new repo's `AGENTS.md`, so later sessions load the skill:
 
    ```md
    ## Python style
 
-   Server-side Python follows the `cannyboiz-python-style` skill. At the end of every ticket, even if nothing changed, run the update check in its `tooling.md`.
+   Server-side Python follows the `cannyboiz-python-style` skill. Run the update check in its `tooling.md` after dependency work or when asked.
    ```
 
 2. Install the official FastAPI skill: `uvx library-skills install --skill fastapi --yes --claude`.
@@ -49,7 +49,18 @@ entrypoint = "<package>.main:app"
 extend-exclude = ["migrations/versions"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "FAST", "ANN", "DTZ", "T20"]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "FAST", "ANN", "DTZ", "T20", "PGH003", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.environ".msg = "R7: Read configuration through Settings."
+"os.getenv".msg = "R7: Read configuration through Settings."
+"fastapi.HTTPException".msg = "R8: Raise a ProblemError subclass for a domain failure."
+"fastapi.exceptions.HTTPException".msg = "R8: Raise a ProblemError subclass for a domain failure."
+"typing.cast".msg = "R14: Parse or narrow the value."
+"unittest.mock.Mock".msg = "R17: Inject a strict_fake."
+"unittest.mock.MagicMock".msg = "R17: Inject a strict_fake."
+"unittest.mock.AsyncMock".msg = "R17: Inject a strict_fake."
+"unittest.mock.patch".msg = "R17: Override the dependency or use monkeypatch for runtime globals."
 
 [tool.pyright]
 include = ["src", "tests"]
@@ -103,12 +114,16 @@ allow_indirect_imports = true
 ```
 
 - `ANN` enforces R2's annotations, `FAST` flags a redundant `response_model` and a `Depends()` default outside `Annotated`, and `ASYNC` catches common blocking calls inside `async def`.
+- `TID251` catches the listed imports and attribute uses. Pydantic reads the environment itself. Keep Starlette's `HTTPException` for R10 and `create_autospec` for R17. If a custom settings source in `settings.py` needs direct access or a third-party call genuinely needs `patch`, explain why on that line with `# noqa: TID251`. Keep the other bans active.
+- `PGH003` catches blanket `# type: ignore` comments. Review specific ignores against R14 too. The existing `RUF` selection includes `RUF100` for unused suppressions.
 - `allow_indirect_imports` lets `web` import `data`, which imports SQLAlchemy; without it, the forbidden contract also fails on that indirect chain.
 - Generated migrations are excluded from Ruff, and pyright checks only `src` and `tests`.
 
 ## Dependencies
 
 The `cannyboiz-dependency-management` skill covers pnpm only. Until a uv version of it exists, these rules hold in Python repos.
+
+Before `uv add`, look for an existing helper, a standard library function or a declared dependency that does the job. Keep small, well-defined transformations local and test them. Use maintained libraries for protocols, validation, database access and security. For each new package, give the reason in the change summary. Honor an explicit package request.
 
 ### Version policy
 
@@ -126,4 +141,4 @@ The `cannyboiz-dependency-management` skill covers pnpm only. Until a uv version
 
 ### Checking for updates
 
-Never upgrade on your own. At the end of every ticket, run `uv lock --upgrade --dry-run`, which respects the cooldown, so it lists only releases you could install. Report each available update with its current and target version, the packages that depend on it, and its breaking changes from the release notes. Then ask me. On yes, the upgrade is its own commit, made after the ticket's work and passing every gate. On no, write it as a ticket with the needs-triage label, as the TypeScript repos do.
+Never upgrade on your own. Run `uv lock --upgrade --dry-run` once after dependency work or when asked for an update check. Follow any explicit repo requirement for more frequent checks. The command respects the cooldown, so it lists only releases you could install. Report each available update with its current and target version, the packages that depend on it, and its breaking changes from the release notes. Then ask me. On yes, the upgrade is its own commit, made after the ticket's work and passing every gate. On no, write it as a ticket with the needs-triage label, as the TypeScript repos do.

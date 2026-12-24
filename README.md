@@ -1,11 +1,31 @@
 # Urixel
 
+**Experimental · 0.0.1** — This checkout starts a new version series for the plugin and all four skills. The earlier `v1.0.0` and `v2.0.0` tags remain in the release history.
+
 The `urixel` plugin ships four skills for Codex, Claude Code and Antigravity (`agy`). All three use the same [skill files](plugins/urixel/skills/).
 
 - `cannyboiz-typescript-style`
 - `cannyboiz-python-style`
 - `cannyboiz-dependency-management`
 - `cannyboiz-eval-first`
+
+## What we measured
+
+The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0 on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
+
+For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of this version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with `2.0.0`. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
+
+## Everyday TypeScript work
+
+Follow the project's existing code, tests and lint rules for routine edits. For an undecided backend, `cannyboiz-typescript-style` asks "Hono or NestJS?" before scaffolding. Ask for the full TypeScript style guide when you want a change checked against all 19 rules.
+
+For an existing repo, replace broad TypeScript and every-ticket dependency instructions in `AGENTS.md` or `CLAUDE.md` with these lines if you want selective loading. Explicit project instructions still take precedence.
+
+```md
+Follow nearby TypeScript code and project checks. Use `cannyboiz-typescript-style` for a new backend choice or an explicit style request.
+Test each changed route's failure cases, including missing records where applicable. Check that the numeric Problem Details status matches the HTTP response.
+Use `cannyboiz-dependency-management` for pnpm dependency work and requested update checks.
+```
 
 ## Install
 
@@ -33,10 +53,10 @@ codex plugin add urixel@urixel
 ### Claude Code
 
 ```sh
-claude plugin install urixel --marketplace git@github.com:CannyBoiz/urixel.git
+claude plugin install urixel --marketplace CannyBoiz/urixel
 ```
 
-This installs at user scope, so every skill loads in every repo on the machine. The repo is private, so the SSH URL needs a GitHub key with access to it.
+This makes the skills available across repos.
 
 To use a local checkout, run `claude plugin install urixel --marketplace "$PWD"` from its root and keep it in place.
 
@@ -46,7 +66,7 @@ To use a local checkout, run `claude plugin install urixel --marketplace "$PWD"`
 agy plugin install https://github.com/CannyBoiz/urixel
 ```
 
-This installs at user scope (`~/.gemini/config/plugins/urixel`), so every skill loads in every repo on the machine. The repo is private, so git needs HTTPS access to GitHub (for example via `gh auth setup-git`).
+This makes the skills available across repos at `~/.gemini/config/plugins/urixel`.
 
 ## Update
 
@@ -75,9 +95,11 @@ Re-running `install` replaces the existing installation. Run `/skills reload` or
 
 ## Releases
 
+During the experimental `0.0.x` series, increment the patch number for the plugin and each changed skill. Each skill records its version in `SKILL.md`. For claims about quality or cost, link the evaluation and report the versions tested, baseline, sample size and measured result. Label estimates separately.
+
 Bump `version` together in `plugins/urixel/.codex-plugin/plugin.json`, the plugin entry in `.claude-plugin/marketplace.json` and `.antigravity-plugin/plugin.json`. Claude Code updates an installed plugin only when that version changes.
 
-Then publish a GitHub release tagged `v<version>` on `main`, with each skill's version in its notes.
+Then publish a GitHub release tagged `v<version>` on `main`, with each skill's version in its notes. Mark it as the latest release (`gh release create --latest`). Otherwise GitHub may keep the label on `v2.0.0`, because it compares dates and versions.
 
 ## Examples
 

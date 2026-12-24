@@ -1,8 +1,8 @@
 # NestJS path
 
-Read this when the repo depends on `@nestjs/core`, or the user chose NestJS for a new backend. It holds what `SKILL.md` leaves to the path: R1, R4, R5 and R7 to R10 in full, the NestJS half of R3, R14 to R17 and R19, the tooling, the pitfalls and the canonical example.
+Read this when the repo depends on `@nestjs/core`, or the user chose NestJS for a new backend. It holds what `style.md` leaves to the path: R1, R4, R5 and R7 to R10 in full, the NestJS half of R3, R14 to R17 and R19, the tooling, the pitfalls and the canonical example.
 
-The path follows the **Nest default**: what the official NestJS documentation and `nest new` produce for the project's major version, v12 when this was written. A Nest or Spring developer reads the code without learning a house style; the shared rules in `SKILL.md` are what the house adds. Rules are labelled:
+The path follows the **Nest default**: what the official NestJS documentation and `nest new` produce for the project's major version, v12 when this was written. A Nest or Spring developer reads the code without learning a house style; the shared rules in `style.md` are what the house adds. Rules are labelled:
 
 - **NEST DEFAULT**: what the docs and `nest new` prescribe.
 - **PICK**: the docs offer several options, and the rule names one.
@@ -97,7 +97,7 @@ export type Config = z.infer<typeof configSchema>;
 export class AppModule {}
 ```
 
-- Configuration loads once through `ConfigModule`, validated at startup by a Zod schema. Providers read it through `ConfigService<Config, true>` with `{ infer: true }`, so its types come from the schema (R14). No provider reads `process.env`.
+- Configuration loads once through `ConfigModule`, validated at startup by a Zod schema. Providers read it through `ConfigService<Config, true>` with `{ infer: true }`, so its types come from the schema (R14). In `main.ts`, get the port from `app.get(ConfigService<Config, true>).get("PORT", { infer: true })`.
 - I/O clients live in providers, which the container creates once; nothing holds one at module level. `app.enableShutdownHooks()` (R19) lets providers close them in `onModuleDestroy`.
 - Global pipes, filters and interceptors are `APP_*` providers in `AppModule`, not `app.useGlobal*()` calls in `main.ts`, because tests build from `AppModule` and never run `main.ts`.
 
@@ -227,7 +227,7 @@ The parameter's type annotation is the one place the schema's type can't flow, s
 
 #### R16 · HTTP tests, the NestJS half (NEST DEFAULT)
 
-A test builds the app from `AppModule` with `Test.createTestingModule`, replaces providers with `overrideProvider` (R17), and creates the app on the `NodeAdapter` through `configureApp` (R19), as production does. It sends requests with `app.inject()`, which needs no listening server. The default tier overrides the feature services. The integration tier overrides nothing and points `DATABASE_URL` at real PostgreSQL. Both tiers supply the configuration `AppModule` validates, through Vitest's `test.env` or a setup file.
+A test builds the app from `AppModule` with `Test.createTestingModule`, replaces providers with `overrideProvider` (R17), and creates the app on the `NodeAdapter` through `configureApp` (R19), as production does. It sends requests with `app.inject()`, which needs no listening server. The default tier overrides the feature services. The integration tier overrides nothing and points `DATABASE_URL` at real PostgreSQL. Both tiers supply the configuration `AppModule` validates, through Vitest's `test.env`, or `vi.stubEnv` in a setup file when a value such as the database URL is known only at runtime.
 
 #### R17 · Strict fakes, the NestJS half (KEEP)
 
@@ -304,6 +304,62 @@ Read with [tooling.md](tooling.md) when setting up a project. Start from `nest n
 | Validation | Zod through Nest's Standard Schema support (R14) | No class-validator or class-transformer |
 | ORM | Its Nest integration, registered in `AppModule` (R5) | Drizzle: `@nestjs/drizzle` |
 
+### apps/backend/.oxlintrc.json
+
+Merge these rules and overrides into the generated config. Keep its type-aware checks. Scope the import rules to feature files so the exception base and filter can still use `HttpException` (R9, R10).
+
+```json
+{
+  "rules": {
+    "typescript/no-non-null-assertion": "error",
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+    "no-restricted-properties": [
+      "error",
+      { "object": "process", "property": "env", "message": "R7: Use ConfigService." },
+      { "object": "vi", "property": "mock", "message": "R17: Override the provider." }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.controller.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            {
+              "regex": "^(drizzle-orm|@nestjs/(drizzle|typeorm)|pg|postgres|typeorm|@prisma/client|prisma|kysely)(/|$)|(^|/)database(/|$)",
+              "message": "R5: Call the feature service from the controller."
+            },
+            {
+              "group": ["@nestjs/common"],
+              "importNamePattern": "^(Res|Response|.*Exception)$",
+              "message": "R4/R8: Return the contract and let the filter handle failures."
+            }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/**/*.service.ts", "src/**/*.exceptions.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [{
+            "group": ["@nestjs/common"],
+            "importNamePattern": "Exception$",
+            "message": "R8: Use a ProblemException subclass."
+          }]
+        }]
+      }
+    },
+    {
+      "files": ["test/strict-fake.ts"],
+      "rules": { "typescript/consistent-type-assertions": "off" }
+    }
+  ]
+}
+```
+
+Match the controller list to the actual ORM, driver and local import paths, including aliases. This checks direct imports. Test a nested controller importing the schema and the same import from a service. Only the controller should fail.
+
 ## Pitfalls
 
 | Problem | Solution |
@@ -324,7 +380,7 @@ Read with [tooling.md](tooling.md) when setting up a project. Start from `nest n
 
 ## Canonical example: creating and listing Sources
 
-Every rule applied, with the tooling defaults. This is the shape to copy for a new feature. The contract is the one in `SKILL.md` R13. The wiring is R7's `AppModule` and R19's `configureApp`. The exception is R9's `SourceUrlConflictException`. Authentication (R19) is left out, to keep the example to one feature.
+Every rule applied, with the tooling defaults. This is the shape to copy for a new feature. The contract is the one in `style.md` R13. The wiring is R7's `AppModule` and R19's `configureApp`. The exception is R9's `SourceUrlConflictException`. Authentication (R19) is left out, to keep the example to one feature.
 
 ### Service (R1, R5, R8, R12, R15)
 
@@ -349,6 +405,7 @@ export class SourcesService {
         .insert(sources)
         .values({ url: input.url, publishedAt: input.publishedAt ? new Date(input.publishedAt) : null })
         .returning();
+      if (!row) throw new Error("Source insert returned no row");
       return toSource(row);
     } catch (error) {
       // The unique constraint decides, so concurrent duplicates can't both succeed.

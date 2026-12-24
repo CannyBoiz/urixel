@@ -18,5 +18,5 @@
 The paths disagree on purpose, so a reader comparing them shouldn't "fix" one toward the other:
 
 - **Failures.** Hono returns expected failures as Outcomes and maps them through one refusal table. Nest throws exceptions that extend `HttpException` and carry an `errorCode`, as the Nest docs advise, and one filter writes Problem Details. On the Nest path, an operation's type no longer lists its expected failures.
-- **Persistence.** Hono keeps the ORM in one workspace package. Nest services query the ORM directly, as every Nest ORM page shows, and return contract-shaped values; only convention stops another file from importing the driver.
+- **Persistence.** Hono keeps the ORM in one workspace package. Nest services query the ORM directly and return contract-shaped values. The [NestJS lint defaults](../../plugins/urixel/skills/cannyboiz-typescript-style/references/nestjs.md#appsbackendoxlintrcjson) block direct controller imports of the configured ORM, driver and database modules. Indirect access still needs review.
 - **Tooling.** Nest repos pin TypeScript 6 (the v12 schematics' peer dependency), import relative files with `.js`, lint with oxlint, and can't run on Node's type stripping, which rejects decorators.

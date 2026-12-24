@@ -5,7 +5,7 @@ description: "CannyBoiz's rule for ML models and LLM-wrapped features: justify t
 
 # CannyBoiz eval-first
 
-*Version 1.0.0 · December 2026*
+*Version 0.0.1 · December 2026*
 
 > I define success and a baseline before I build. The model has to clear the bar, beat the simpler alternative, and keep passing the same evals in CI.
 
@@ -144,6 +144,7 @@ Prefer, in this order:
 #### R8 · Evals are a CI gate
 
 - Run a fast subset on every PR that touches the model, prompt, retrieval, features or eval set. Run the full set on merge to main, or nightly.
+- If CI filters by path, include the seam's code, prompt files, shared inputs and `evals/<feature>/`. Verify that a prompt-only change triggers the job. Run the fast subset unconditionally when the paths cannot cover shared dependencies reliably.
 - Fail the build when the score falls below the bar, or more than an agreed tolerance below the main score.
 - Track cost and latency per run next to the score.
 - A model upgrade is a change like any other: it runs the full evals before it merges.
