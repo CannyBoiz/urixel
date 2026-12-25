@@ -6,9 +6,9 @@ Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): s
 
 ## Why this exists
 
-While teaching myself TypeScript and working more in Python, I saw how much more flexibility both languages give you compared with Java or C#. I like that flexibility, but on real projects I still want one set of defaults I am comfortable with, without becoming the "black sheep" to mainstream TypeScript and Python developers. The backend skills keep the habits I rely on (explicit boundaries, explicit dependencies and stable contracts) in code that still reads like ordinary TypeScript or Python.
+While I was exploring and teaching myself TypeScript, I realized that TypeScript and Python give a developer way more flexibility than Java or C#. I don't despise that flexibility, but I have to lock onto one way of working that I'm comfortable with, while not becoming the "black sheep" from the mainstream's perspective. So the backend skills keep the habits I rely on (explicit boundaries, explicit dependencies and stable contracts), and the code still reads like ordinary TypeScript or Python.
 
-Left on their own, coding agents explore and guess a different pattern and structure on every task. I want the same control over what an agent writes that I had when writing code by hand. Too many developers, especially juniors, let an agent generate code, see that it works, merge it with an "LGTM" and end up with a black-box implementation. Writing those conventions down as skills means every repo starts from a structure I can review.
+Also, since agentic coding became a thing, I want control over what the agent writes, just like when I wrote it myself years ago. If I leave it alone, the agent explores and guesses the pattern and structure on every task. The problem I see nowadays is that most juniors just let an agent spawn the code for them and merge it with an "LGTM" because it just works, even though the implementation has become a black box. So I wrote my conventions down as skills, and every repo starts from a structure I can review.
 
 ## The four skills
 
@@ -56,7 +56,7 @@ Installing Urixel makes the four skills available on your machine, and a session
 
 Routine TypeScript edits follow the project's existing code, tests and lint rules, unless `AGENTS.md` or `CLAUDE.md` says the repo's TypeScript follows `cannyboiz-typescript-style`. Then every TypeScript change gets the full guide. When a new backend has no framework yet, `cannyboiz-typescript-style` asks "Hono or NestJS?" before scaffolding. Ask for the full TypeScript style guide when you want a change checked against all 19 rules.
 
-In an existing TypeScript repo, replace broad TypeScript and every-ticket dependency instructions in `AGENTS.md` or `CLAUDE.md` with these lines to load guidance selectively:
+For an existing TypeScript repo, add these lines to `AGENTS.md` or `CLAUDE.md` so the guidance loads only when a task needs it. If the file already applies the full style to every change, or checks for updates on every ticket, remove those instructions first:
 
 ```md
 Follow nearby TypeScript code and project checks. Use `cannyboiz-typescript-style` for a new backend choice or an explicit style request.
