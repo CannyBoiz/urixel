@@ -1,43 +1,25 @@
 # Urixel
 
-**Experimental · 0.0.2** — The `0.0.x` series restarts versioning for the plugin and all four skills. The earlier `v1.0.0` and `v2.0.0` tags remain in the release history.
+**Experimental · 0.0.2.** The `0.0.x` series covers the plugin and all four skills.
 
-The `urixel` plugin ships four skills for Codex, Claude Code and Antigravity (`agy`). All three use the same [skill files](plugins/urixel/skills/).
+Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
-- `cannyboiz-typescript-style`
-- `cannyboiz-python-style`
-- `cannyboiz-dependency-management`
-- `cannyboiz-eval-first`
+## Why this exists
 
-## What we measured
+While teaching myself TypeScript and working more in Python, I saw how much more flexibility both languages give you compared with Java or C#. I like that flexibility, but on real projects I still want one set of defaults I am comfortable with, without becoming the "black sheep" to mainstream TypeScript and Python developers. The backend skills keep the habits I rely on (explicit boundaries, explicit dependencies and stable contracts) in code that still reads like ordinary TypeScript or Python.
 
-The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0 on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
+Left on their own, coding agents explore and guess a different pattern and structure on every task. I want the same control over what an agent writes that I had when writing code by hand. Too many developers, especially juniors, let an agent generate code, see that it works, merge it with an "LGTM" and end up with a black-box implementation. Writing those conventions down as skills means every repo starts from a structure I can review.
 
-For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of that version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with `2.0.0`. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
+## The four skills
 
-## Everyday TypeScript work
-
-Follow the project's existing code, tests and lint rules for routine edits. For an undecided backend, `cannyboiz-typescript-style` asks "Hono or NestJS?" before scaffolding. Ask for the full TypeScript style guide when you want a change checked against all 19 rules.
-
-For an existing repo, replace broad TypeScript and every-ticket dependency instructions in `AGENTS.md` or `CLAUDE.md` with these lines if you want selective loading. Explicit project instructions still take precedence.
-
-```md
-Follow nearby TypeScript code and project checks. Use `cannyboiz-typescript-style` for a new backend choice or an explicit style request.
-Test each changed route's failure cases, including missing records where applicable. Check that the numeric Problem Details status matches the HTTP response.
-Use `cannyboiz-dependency-management` for pnpm dependency work and requested update checks.
-```
+- [`cannyboiz-typescript-style`](plugins/urixel/skills/cannyboiz-typescript-style/SKILL.md): Server-side TypeScript on Hono (factory modules and Outcomes) or NestJS (the Nest default with `ProblemException`), both with shared Zod contracts, RFC 9457 Problem Details, database invariants, edge security and HTTP-boundary tests with strict injected fakes. For a new backend it asks "Hono or NestJS?", loads only the references the task needs, and defers standalone Fastify details to Matteo Collina's optional [`fastify-best-practices`](https://github.com/mcollina/skills/tree/main/skills/fastify) skill ([ADR 0002](docs/adr/0002-nestjs-path.md), [ADR 0006](docs/adr/0006-fastify-guidance.md)).
+- [`cannyboiz-python-style`](plugins/urixel/skills/cannyboiz-python-style/SKILL.md): The same conventions in FastAPI, following the Python purist where TypeScript rules conflict ([ADR 0004](docs/adr/0004-python-follows-the-python-purist.md)): Pydantic contracts with no casts, `ProblemError` mapped to Problem Details, `Depends` wiring, SQLAlchemy 2 with PostgreSQL invariants, `uv` tooling defaults and `TestClient` with strict `create_autospec` fakes. ML and AI services, training scripts, notebooks and data pipelines are out of scope; an ordinary backend that calls a model uses `cannyboiz-eval-first` at that model seam.
+- [`cannyboiz-dependency-management`](plugins/urixel/skills/cannyboiz-dependency-management/SKILL.md): Dependency policy for pnpm repos. Package commands run through Vite+ (`vp`), falling back to `pnpm` where `vp` is not installed. The skill justifies new packages, installs at `latest` behind `minimumReleaseAge` in `pnpm-workspace.yaml`, pins pnpm and Node LTS in `.node-version`, picks an update bot and runs blast-radius update checks only on request or when a repo requires them. Python and `uv` repos use `cannyboiz-python-style`.
+- [`cannyboiz-eval-first`](plugins/urixel/skills/cannyboiz-eval-first/SKILL.md): Process for trained ML models and LLM-wrapped features: justify the model, write an eval spec and freeze a dev and held-out eval set before coding, climb the baseline ladder, ship only what clears the bar and margin, and gate regressions in CI. This skill needs [mattpocock/skills](https://github.com/mattpocock/skills), since it takes over from `/implement`, `/implement-spec` and `tdd` at model seams ([ADR 0003](docs/adr/0003-eval-first-routing-through-opt-in.md)).
 
 ## Install
 
-If you installed the old plugin, remove it once with the commands for your tool, then install Urixel below. Keep existing `cannyboiz-*` skill names in `AGENTS.md`. Change qualified calls from `cannyboiz:` to `urixel:`.
-
-| Tool | Remove the old install |
-|---|---|
-| Codex | `codex plugin remove cannyboiz@cannyboiz` then `codex plugin marketplace remove cannyboiz` |
-| Claude Code | `claude plugin uninstall cannyboiz@cannyboiz` then `claude plugin marketplace remove cannyboiz` |
-| Antigravity | `agy plugin uninstall cannyboiz` |
-
-`cannyboiz-eval-first` also needs [mattpocock/skills](https://github.com/mattpocock/skills), since it takes over from his `/implement` and `tdd` at model seams. The [WSL setup guide](https://github.com/CannyBoiz/raphazar#agent-skills) covers installing it and the other open-source skills used alongside these.
+If you use `cannyboiz-eval-first`, install [mattpocock/skills](https://github.com/mattpocock/skills) as well. The [WSL setup guide](https://github.com/CannyBoiz/raphazar#agent-skills) covers installing it and the other open-source skills used alongside Urixel.
 
 ### Codex
 
@@ -68,6 +50,30 @@ agy plugin install https://github.com/CannyBoiz/urixel
 
 This makes the skills available across repos at `~/.gemini/config/plugins/urixel`.
 
+## Opt-in and everyday use
+
+Installing Urixel makes the four skills available on your machine; a repo opts in through its `AGENTS.md` or `CLAUDE.md` so sessions there apply the right skill. Explicit project instructions always take precedence.
+
+Routine TypeScript edits follow the project's existing code, tests and lint rules. When a new backend has no framework yet, `cannyboiz-typescript-style` asks "Hono or NestJS?" before scaffolding. Ask for the full TypeScript style guide when you want a change checked against all 19 rules.
+
+In an existing TypeScript repo, replace broad TypeScript and every-ticket dependency instructions in `AGENTS.md` or `CLAUDE.md` with these lines to load guidance selectively:
+
+```md
+Follow nearby TypeScript code and project checks. Use `cannyboiz-typescript-style` for a new backend choice or an explicit style request.
+Test each changed route's failure cases, including missing records where applicable. Check that the numeric Problem Details status matches the HTTP response.
+Use `cannyboiz-dependency-management` for pnpm dependency work and requested update checks.
+```
+
+Name `cannyboiz-python-style` in `AGENTS.md` or `CLAUDE.md` for a non-ML FastAPI repo. In a repo with model seams, add the [`## Evals` opt-in](plugins/urixel/skills/cannyboiz-eval-first/SKILL.md#agentsmd-opt-in) so `/to-spec`, `/to-tickets`, `/implement` and `/implement-spec` route those seams to `cannyboiz-eval-first` instead of `tdd` ([ADR 0003](docs/adr/0003-eval-first-routing-through-opt-in.md)).
+
+## What we measured
+
+The selective-loading setup comes from two evaluations.
+
+The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0 on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
+
+For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of that version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with `2.0.0`. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
+
 ## Update
 
 ### Codex
@@ -93,14 +99,16 @@ agy plugin install https://github.com/CannyBoiz/urixel
 
 Re-running `install` replaces the existing installation. Run `/skills reload` or start a new session to pick up changes.
 
-## Releases
+## Maintaining this repo
+
+### Releases
 
 During the experimental `0.0.x` series, increment the patch number for the plugin and each changed skill. Each skill records its version in `SKILL.md`. For claims about quality or cost, link the evaluation and report the versions tested, baseline, sample size and measured result. Label estimates separately.
 
 Bump `version` together in `plugins/urixel/.codex-plugin/plugin.json`, the plugin entry in `.claude-plugin/marketplace.json` and `.antigravity-plugin/plugin.json`. Claude Code updates an installed plugin only when that version changes.
 
-Then publish a GitHub release tagged `v<version>` on `main`, with each skill's version in its notes. Mark it as the latest release (`gh release create --latest`). Otherwise GitHub may keep the label on `v2.0.0`, because it compares dates and versions.
+Then publish a GitHub release tagged `v<version>` on `main`, with each skill's version in its notes. Mark it as the latest release (`gh release create --latest`).
 
-## Examples
+### Python reference example
 
 `examples/python-sources-api` is the project the [Python example](plugins/urixel/skills/cannyboiz-python-style/references/example.md) is copied from. After changing it, run its gates, then `python3 scripts/build-python-example.py` to copy it into the skill.
