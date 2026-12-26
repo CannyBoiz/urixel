@@ -5,14 +5,14 @@ description: "CannyBoiz's rule for ML models and LLM-wrapped features: justify t
 
 # CannyBoiz eval-first
 
-*Version 0.0.1 · December 2026*
+*Version 0.0.3 · December 2026*
 
 > I define success and a baseline before I build. The model has to clear the bar, beat the simpler alternative, and keep passing the same evals in CI.
 
 A model earns its place with numbers, not a demo. Every ML or LLM feature answers three questions, in order:
 
 1. **Good enough?** It clears a success bar set before building.
-2. **Worth it?** It beats the simplest alternative that could do the job.
+2. **Worth it?** The measured gain over the best baseline meets the margin, and the evidence supports a positive gain.
 3. **Still good?** It keeps clearing the bar after every change, and in production.
 
 The skill covers trained models (classifiers, regressors, anomaly detectors, rankers) and LLM-wrapped features (prompts, RAG, tool-using agents, structured extraction). It decides process and evidence. For library and API details, defer to official docs and skills. Deterministic code around the model (parsing, validation, data pipelines, tool plumbing) keeps its ordinary unit and integration tests; this skill adds evals for the model seam.
@@ -36,8 +36,8 @@ Under `/implement` or `/implement-spec`, R11 decides which seams this skill hand
 3. **Write the eval spec** (R2) in `evals/<feature>/SPEC.md`, before any model, training or prompt code. If the user can't name a bar, propose one with a one-line reason and ask them to confirm it.
    - For a spike or prototype the user wants fast, write a minimal eval spec (job, metric, 10 cases, one baseline) and mark it `status: spike`. A spike never ships without the full eval spec.
 4. **Build the eval set** (R3) and freeze it.
-5. **Climb the baseline ladder** (R4) and record each baseline's held-out score in `evals/<feature>/RESULTS.md`.
-6. **Build the candidate** against the dev set, then score it on the held-out set, with the same grader and the same number of runs as the baselines (R3, R5, R6).
+5. **Climb the baseline ladder** (R4). Done when `evals/<feature>/RESULTS.md` holds a held-out score or a skip reason for every baseline.
+6. **Build the candidate.** Its first line of code comes after step 5 is done. Develop it against the dev set, then score it on the held-out set, with the same grader and the same number of runs as the baselines (R3, R5, R6).
 7. **Decide** (R7): ship the candidate, ship a simpler baseline, or iterate. Write the decision and its reason in `RESULTS.md`.
 8. **Gate it** (R8): the evals block regressions.
 9. **Done** when the eval spec, the frozen eval set, `RESULTS.md` with every baseline and the candidate, and the R8 gate all exist, and the decision follows R7. Before finishing, check the work against [Pitfalls](#pitfalls).
@@ -79,6 +79,7 @@ Each model seam's feature gets its own folder, `evals/<feature>/`, holding `SPEC
   - Free text: a rubric (R5).
 - **Bar**: the score the candidate must reach to ship.
 - **Margin**: the improvement over the best baseline that justifies the candidate's cost.
+- **Uncertainty**: specify the method, confidence level and independent unit for the paired gain interval before scoring (R6).
 - **Budgets**: cost per call or prediction, p95 latency.
 - **Pinned**: model and version, prompt version, temperature, random seeds.
 
@@ -101,7 +102,7 @@ The [template](#evalsfeaturespecmd) below is the shape to copy.
 
 #### R4 · Climb the baseline ladder
 
-Score each baseline on the eval set before the candidate. Skip a baseline only with a one-line reason in `RESULTS.md`.
+Write the baselines, score them on the held-out set and record the scores in `RESULTS.md`. Then write the candidate and add it to the same scoring script. Write any code, features or prompt they share with the baseline that needs it first. Skip a baseline only with a one-line reason in `RESULTS.md`.
 
 | Baseline | Trained model | LLM feature |
 |---|---|---|
@@ -110,7 +111,7 @@ Score each baseline on the eval set before the candidate. Skip a baseline only w
 | 3 · Simple | Logistic or linear regression on the same features | Keyword search (BM25) for retrieval; the same model with a plain prompt and no wrapper |
 | 4 · Cheaper | A smaller model, or fewer features | A smaller or cheaper model with the same prompt |
 
-**Why.** Each baseline answers its own question. Baseline 1: did the candidate learn anything at all? Baseline 2: does it beat a human-written rule? Baseline 3: does the complex version beat a simple one? Baseline 4: is the expensive version worth its price?
+**Why.** Each baseline answers its own question. Baseline 1: did the candidate learn anything at all? Baseline 2: does it beat a human-written rule? Baseline 3: does the complex version beat a simple one? Baseline 4: is the expensive version worth its price? Recorded first, they set the score to reach: the bar, or the best baseline plus the margin if that is higher.
 
 #### R5 · Grade with the cheapest reliable grader
 
@@ -122,24 +123,26 @@ Prefer, in this order:
 
 **Why.** Code checks are deterministic, free and can't be flattered. An unvalidated judge measures the judge's taste.
 
-#### R6 · A probabilistic score is a distribution
+#### R6 · Measure uncertainty in the gain
 
 - Run a nondeterministic system several times per case (at least 3) and report the mean and the spread. Where the job needs it, report pass@k (succeeds at least once in k tries) or pass^k (succeeds every time in k tries).
-- Report a trained model's held-out score with a confidence interval, not as one number. The spread across cross-validation folds is a dev-set score and never counts against the bar (R3).
-- A difference smaller than the spread is not a win.
+- Report a trained model's held-out score with a confidence interval. Cross-validation folds count only toward development (R3).
+- Compare the candidate and best baseline on the same held-out cases. Express gain so positive means better. For F1, subtract baseline F1 from candidate F1.
+- Compute a confidence interval for that **paired gain**. For example, bootstrap whole senders together with all their messages and both systems' predictions. Recompute both F1 scores and their difference in each draw. Keep repeated runs of a case together.
+- The gain is supported only if the interval's lower bound is **strictly above zero**. If the interval touches or crosses zero, or paired evidence is unavailable, report the gain as inconclusive. Separate score intervals and variation across seeds cannot establish a paired gain.
 - Record the pinned versions, temperature and seeds with every result.
 
-**Why.** One lucky run proves nothing. An unpinned model can change underneath the feature without a line of code changing.
+**Why.** A few unusual cases can move both scores. Pairing measures how much the advantage varies across cases.
 
 ### Deciding and staying honest
 
 #### R7 · Ship what clears the bar, and nothing heavier
 
-1. The candidate clears the bar **and** beats the best baseline by the margin: ship the candidate.
-2. Otherwise, if any baseline clears the bar: ship the simplest baseline that does.
-3. Otherwise: iterate, or go back to R1. The job may need more data, a narrower scope, or no model yet.
+1. Ship the candidate only if it meets the held-out bar and budgets, its measured gain meets the margin, **and** R6 supports a positive gain.
+2. Otherwise ship the simplest baseline that meets the held-out bar and budgets.
+3. If none qualifies, iterate or revisit R1. If the evidence is insufficient, collect fresh independent cases before deciding again.
 
-**Why.** "It works" is a claim; the `RESULTS.md` table is the evidence. Shipping a simpler baseline that does the job is a result, not a failure.
+Use the lower bound in the decision code and record it in `RESULTS.md`. Test both outcomes with the same scores. Given a bar of 0.80, a margin of 0.05, passing budgets and one baseline at 0.80, a candidate at 0.86 meets the numerical targets. With a gain interval of [−0.01, 0.12], choose the baseline. With [0.01, 0.12], choose the candidate.
 
 #### R8 · Evals are a CI gate
 
@@ -236,6 +239,7 @@ status: full | spike
 - **Metric**: <how one output is scored>, combined as <mean | F1 | Spearman | ...>
 - **Bar**: <metric> ≥ <value>
 - **Margin over the best baseline**: ≥ <value>
+- **Paired gain (R6)**: <method>, <confidence level>, grouped by <independent unit>. Require lower bound > 0.
 - **Budgets**: ≤ <cost> per call, p95 ≤ <latency>
 - **Pinned**: model <name@version>, prompt <version>, temperature <t>, seed <s>
 - **Eval set**: evals/<feature>/dataset/<file>, <n> cases (<d> dev, <h> held-out), split by <unit>, version <tag>
@@ -255,7 +259,10 @@ status: full | spike
 | Candidate | | | | | |
 
 - **Bar** <value>: cleared yes | no
+- **Budgets**: met yes | no
+- **Gain over baseline <n>**: <value>, <confidence level> paired interval <lower, upper | unavailable>
 - **Margin** <value>: met yes | no
+- **Positive gain supported (R6)**: lower bound > 0, yes | no
 - **Decision (R7)**: ship the candidate | ship baseline <n> | iterate, because <one line>
 - **Judge agreement with humans (R5)**: <value | n/a>
 - **Independent validation (R10)**: <value | n/a>
