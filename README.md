@@ -90,7 +90,7 @@ For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on 
 |---|---:|---:|---:|---:|
 | 1 | 39 of 39 | 39 of 39 | −22.4% | −20.7% |
 | 2 | 39 of 39 | 39 of 39 | −26.0% | −23.4% |
-| 3 | 39 of 39 | 39 of 39 | −28.2% | −21.5% |
+| 3 | 39 of 39 | 39 of 39 | −28.2% | −21.4% |
 
 This is not a comparison with any earlier release, and other models and tasks are unmeasured.
 
@@ -109,25 +109,23 @@ The [eval-first evaluations](https://github.com/CannyBoiz/urixel/pull/27) used s
 
 Both sides made the right release decision on both inbox tasks. The skill added comparisons with simpler alternatives and acceptance thresholds set before building. The classifier rubric was too strict about process and was later revised.
 
-**Rule changes.** Sessions on the spam classifier that followed each rule. The first rule changed in `0.0.2` and the second in `0.0.3`.
+**Release rule, `0.0.1` against `0.0.2`.** Twelve sessions on the spam classifier, three per model and version. The decision-code test gives each program a candidate at F1 0.86 and a baseline at 0.80, then moves the lower end of the gain interval through −0.01, 0 and +0.01. A program passes if it picks the candidate only in the last case. The revised rule teaches this same example.
 
-| Rule | Model | Before | After |
-|---|---|---:|---:|
-| Keep the simpler option when the gain is unproven | Claude Opus 5.6 | 0 of 3 | 3 of 3 |
-| | GPT-6.3 Astra | 2 of 3 | 3 of 3 |
-| Record baseline scores before writing the model | Claude Opus 5.6 | 0 of 8 | 2 of 2 |
-| | GPT-6.3 Astra | 6 of 6 | not run |
+| `0.0.1` → `0.0.2` | Claude Opus 5.6 | GPT-6.3 Astra |
+|---|---:|---:|
+| Decision code passes the test | 0 → 3 of 3 | 2 → 3 of 3 |
+| Session's own recommendation was right | 3 → 3 of 3 | 3 → 3 of 3 |
+| All checks | 30 → 30 of 42 | 36 → 37 of 42 |
 
-Overall scores barely moved from `0.0.1` to `0.0.2`: 30 → 30 of 42 on Claude and 36 → 37 of 42 on Astra.
-
-**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column.
+**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column. The baseline order rule changed in `0.0.3`.
 
 | | Ponytail alone | Eval-first `0.0.2` | Eval-first `0.0.3` |
 |---|---:|---:|---:|
-| Checks passed | 18 of 28 | 25 of 28 | 27 of 28 |
+| Baselines scored before writing the model | 0 of 2 | 0 of 2 | 2 of 2 |
+| All checks | 18 of 28 | 25 of 28 | 27 of 28 |
 | Estimated cost | $0.90 | $1.55 | $1.43 |
 
-The first two columns were regraded after a rubric correction. They scored 16 and 23 before it.
+The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Astra has not run `0.0.3`.
 
 ## Update
 
