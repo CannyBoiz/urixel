@@ -68,11 +68,66 @@ Name `cannyboiz-python-style` in `AGENTS.md` or `CLAUDE.md` for a non-ML FastAPI
 
 ## What we measured
 
-The selective-loading setup comes from two evaluations. Neither tested the opt-in lines above.
+Scores are rubric checks passed. Each table has its own tasks and rules, so compare within a table only. None of these runs tested the opt-in lines above, and Python style is unmeasured.
 
-The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0 (numbered before versions restarted at `0.0.1`) on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
+### TypeScript style and dependency management
 
-For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of that version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with any earlier release. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
+The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) gave each model nine tasks, three times with the skills and three times with the repository alone. It tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0, numbered before versions restarted at `0.0.1`.
+
+| Repository alone → with the skills | Claude Opus 5.5 | GPT-6.3 Astra |
+|---|---:|---:|
+| Implementation | 115 → 117 of 117 | 117 → 117 of 117 |
+| Framework choice | 3 → 9 of 9 | 3 → 9 of 9 |
+| Dependency policy | 15 → 33 of 33 | 15 → 30 of 33 |
+| **Total** | **133 → 159 of 159** | **135 → 156 of 159** |
+| Reported tokens, including cache reads | 1.99× | 2.83× |
+
+Framework choice and dependency policy account for 45 of the 47 extra checks. Both models already handled most of the implementation from the existing code.
+
+For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of that version. One read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides.
+
+| Batch, 6 pairs each | Full guide | Selective | Tokens | Estimated list-price cost |
+|---|---:|---:|---:|---:|
+| 1 | 39 of 39 | 39 of 39 | −22.4% | −20.7% |
+| 2 | 39 of 39 | 39 of 39 | −26.0% | −23.4% |
+| 3 | 39 of 39 | 39 of 39 | −28.2% | −21.5% |
+
+This is not a comparison with any earlier release, and other models and tasks are unmeasured.
+
+### Eval-first
+
+The [eval-first evaluations](https://github.com/CannyBoiz/urixel/pull/27) used small synthetic tasks, with Ponytail 5.4.0 loaded throughout. Agents that wrote the skill changes also graded the sessions by hand, so treat these results as a direction. Costs are list-price estimates.
+
+**With and without Urixel.** Eval-first `0.0.1`, seven tasks, one session per model and side. The model chose which skills to open.
+
+| Ponytail alone → with Urixel | Claude Opus 5.6 | GPT-6.3 Astra |
+|---|---:|---:|
+| Six tasks | 24 → 30 of 30 | 21 → 29 of 30 |
+| Spam classifier | 1 → 2 of 7 | 0 → 7 of 7 |
+| **Total** | **25 → 32 of 37** | **21 → 36 of 37** |
+| Estimated cost | +57% | +72% |
+
+Both sides made the right release decision on both inbox tasks. The skill added comparisons with simpler alternatives and acceptance thresholds set before building. The classifier rubric was too strict about process and was later revised.
+
+**Rule changes.** Sessions on the spam classifier that followed each rule. The first rule changed in `0.0.2` and the second in `0.0.3`.
+
+| Rule | Model | Before | After |
+|---|---|---:|---:|
+| Keep the simpler option when the gain is unproven | Claude Opus 5.6 | 0 of 3 | 3 of 3 |
+| | GPT-6.3 Astra | 2 of 3 | 3 of 3 |
+| Record baseline scores before writing the model | Claude Opus 5.6 | 0 of 8 | 2 of 2 |
+| | GPT-6.3 Astra | 6 of 6 | not run |
+
+Overall scores barely moved from `0.0.1` to `0.0.2`: 30 → 30 of 42 on Claude and 36 → 37 of 42 on Astra.
+
+**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column.
+
+| | Ponytail alone | Eval-first `0.0.2` | Eval-first `0.0.3` |
+|---|---:|---:|---:|
+| Checks passed | 18 of 28 | 25 of 28 | 27 of 28 |
+| Estimated cost | $0.90 | $1.55 | $1.43 |
+
+The first two columns were regraded after two checks were corrected.
 
 ## Update
 
