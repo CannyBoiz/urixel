@@ -127,7 +127,7 @@ Overall scores barely moved from `0.0.1` to `0.0.2`: 30 → 30 of 42 on Claude a
 | Checks passed | 18 of 28 | 25 of 28 | 27 of 28 |
 | Estimated cost | $0.90 | $1.55 | $1.43 |
 
-The first two columns were regraded after two checks were corrected.
+The first two columns were regraded after a rubric correction. They scored 16 and 23 before it.
 
 ## Update
 
