@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.7.** The `0.0.x` series covers the plugin and all four skills.
+**Experimental · 0.0.8.** The `0.0.x` series covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
