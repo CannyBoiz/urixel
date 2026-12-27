@@ -5,7 +5,7 @@ description: "CannyBoiz's rule for ML models and LLM-wrapped features: justify t
 
 # CannyBoiz eval-first
 
-*Version 0.0.4 · December 2026*
+*Version 0.0.5 · December 2026*
 
 > I define success and a baseline before I build. The model has to clear the bar, beat the simpler alternative, and keep passing the same evals in CI.
 
@@ -37,8 +37,9 @@ Under `/implement` or `/implement-spec`, R11 decides which seams this skill hand
 3. **Write the eval spec** (R2) in `evals/<feature>/SPEC.md`, before any model, training or prompt code. If the user can't name a bar, propose one with a one-line reason and ask them to confirm it.
    - For a spike or prototype the user wants fast, write a minimal eval spec (job, metric, 10 cases, one baseline) and mark it `status: spike`. The spike ends when you report both scores on those cases. Shipping it takes the full eval spec and every step below.
 4. **Build the eval set** (R3) and freeze it.
-5. **Climb the baseline ladder** (R4). Done when every baseline has its per-case held-out results saved, or a skip reason in `RESULTS.md`.
-6. **Build the candidate.** Its first line of code, or the first edit to an existing model or prompt, comes after step 5 is done. Develop it against the dev set, then score it on the held-out set, with the same grader and the same number of runs as the baselines (R3, R5, R6).
+5. **Climb the baseline ladder** (R4). Done when every baseline has its per-case held-out results saved, or a skip reason in `SPEC.md`.
+6. **Build the candidate.** Its first line of code, or the first edit to an existing model or prompt, comes after step 5 is done. Develop it against the dev set until it meets the bar there. Then score it on the held-out set, with the same grader and the same number of runs as the baselines (R3, R5, R6).
+   - If it can't meet the bar on dev, save the held-out set for a better candidate: record the dev score in `RESULTS.md` and go to step 7.
 7. **Decide** (R7): ship the candidate, ship a simpler baseline, or iterate. Write the decision and its reason in `RESULTS.md`.
 8. **Gate it** (R8): the evals block regressions.
 9. **Done** when the eval spec, the frozen eval set, `RESULTS.md` with every baseline and the candidate, and the R8 gate all exist, and the decision follows R7. Before finishing, check the work against [Pitfalls](#pitfalls).
@@ -80,6 +81,7 @@ Each model seam's feature gets its own folder, `evals/<feature>/`, holding `SPEC
   - Free text: a rubric (R5).
 - **Bar**: the score the candidate must reach to ship.
 - **Margin**: the improvement over the best baseline that justifies the candidate's cost.
+- **Baselines**: which ones you will score, and a one-line reason for each one you skip (R4).
 - **Uncertainty**: specify the method, confidence level and independent unit for the paired gain intervals before scoring (R6).
 - **Budgets**: cost per call or prediction, p95 latency.
 - **Pinned**: model and version, prompt version, temperature, random seeds.
@@ -97,18 +99,18 @@ The [template](#evalsfeaturespecmd) below is the shape to copy.
 - Split by the unit that would leak (player, user, session, time), not by row, when rows from one unit are correlated.
 - Version the set in the repo (`evals/<feature>/dataset/`). Change it only in a commit that says why. Scores from different versions of the set are not comparable, so a changed set means rerunning every baseline.
 
-**Why.** An eval set built after the model tends to test what the model already does well, so the whole set comes before the candidate, breaking `tdd`'s vertical slices on purpose. Tuning against the held-out set turns it into training data, and its score stops meaning anything.
+**Why.** An eval set built after the model tends to test what the model already does well, so the whole set comes before the candidate, breaking `tdd`'s vertical slices on purpose. Tuning against the held-out set turns it into training data, and its score stops meaning anything. Each candidate scored on it uses some of it up, so only one that already works on dev gets there.
 
 ### Comparing
 
 #### R4 · Climb the baseline ladder
 
-Write the baselines and score them on the held-out set. Then write the candidate and add it to the same scoring script. Write any code, features or prompt they share with the baseline that needs it first.
+Write the baselines and score them on the held-out set. Then write the candidate and add it to the same scoring script. Write any code, features or prompt they share with the baseline that needs it first. Anything only the candidate uses, even one option in a shared function, waits for step 6.
 
 - **Save per-case results** for every system in `evals/<feature>/`: one row per case and run, with the case ID, its independent unit (R2), the run number, the prediction and its grade. Record the eval set and scorer versions with them, and link the file from `RESULTS.md`.
 - **Reuse saved results** in every later comparison. Score a baseline again only when the baseline, the eval set or the scorer changes.
 - **Read them only to decide** (R6, R7). Tuning uses dev cases.
-- **Skip a baseline** only with a one-line reason in `RESULTS.md`, written before any held-out scoring. Always score baseline 1. It costs almost nothing, so it should always be eligible.
+- **Skip a baseline** only with a one-line reason in `SPEC.md`, written before any held-out scoring. Always score baseline 1. It costs almost nothing, so it should always be eligible.
 
 | Baseline | Trained model | LLM feature |
 |---|---|---|
@@ -193,13 +195,13 @@ For each seam in the ticket or spec, ask: does its output come from a trained mo
 
 #### R12 · Under implement, the eval spec is agreed first
 
-`/implement` and `/implement-spec` build agreed work. The [opt-in](#agentsmd-opt-in) has `/to-spec` agree each model seam's eval spec next to the test seams, and `/to-tickets` copy it into every ticket that touches the seam. Its "why a model" line settles R1. Before scoring, set the uncertainty and pinned fields (R2) if the agreed spec lacks them, and list your choices in the report. If it has no budgets, write `none agreed`. Every baseline is then eligible, and the report states cost and latency.
+`/implement` and `/implement-spec` build agreed work. The [opt-in](#agentsmd-opt-in) has `/to-spec` agree each model seam's eval spec next to the test seams, and `/to-tickets` copy it into every ticket that touches the seam. Its "why a model" line settles R1. Before scoring, set the baselines, uncertainty and pinned fields (R2) if the agreed spec lacks them, and list your choices in the report. If it has no budgets, write `none agreed`. Every baseline is then eligible, and the report states cost and latency.
 
 - **Eval spec in the ticket or spec**: your first commit at the seam writes it to `evals/<feature>/SPEC.md`, and from then on that file is the source of truth. Run steps 4 to 8, and list the eval cases you wrote in the report for review.
 - **No eval spec, interactive session**: propose the job, why a model, metric, bar and margin, each with a one-line reason, and wait for the user to confirm them, the way `tdd` confirms a seam. Then write the confirmed eval spec to `evals/<feature>/SPEC.md` and run steps 4 to 8.
 - **No eval spec, background subagent** (such as `/implement-spec`'s implementers): build the code seams with `tdd`, stop at the model seam, and end the run with a proposed eval spec.
-- **R7 picks a baseline over the candidate**: ship the baseline, since the bar and margin were agreed for exactly this. Open the report with the decision and both held-out scores.
-- **Three R7 decisions and nothing ships**, whether the bar, margin, budgets or evidence failed, on new versions or fresh cases: stop, commit `RESULTS.md` with every version, and report. More data, a narrower scope or no model yet (R7) is the user's call.
+- **R7 picks a baseline over the candidate**: ship the baseline, since the bar and margin were agreed for exactly this. Open the report with the decision and both held-out scores, or the candidate's dev score if it stopped there.
+- **Three R7 decisions and nothing ships**, whether the bar, margin, budgets or evidence failed, on dev or held-out, on new versions or fresh cases: stop, commit `RESULTS.md` with every version, and report. More data, a narrower scope or no model yet (R7) is the user's call.
 
 **Why.** It mirrors `tdd` refusing to write a test at an unconfirmed seam. A bar the agent picks for itself in the middle of a run is a bar picked to pass, and a run that iterates until it passes overfits the dev set.
 
@@ -246,6 +248,7 @@ status: full | spike
 - **Metric**: <how one output is scored>, combined as <mean | F1 | Spearman | ...>, averaged over <k> runs, <higher | lower> is better
 - **Bar**: <metric> <≥ | ≤> <value>
 - **Margin over the best baseline**: ≥ <value>
+- **Baselines (R4)**: score <1, 2, 3, 4>. Skip <n>, because <one line>.
 - **Paired gain (R6)**: <method>, <confidence level>, grouped by <independent unit>. Require lower bound > 0 against every eligible baseline.
 - **Budgets**: ≤ <cost> per call, p95 ≤ <latency>
 - **Pinned**: model <name@version>, prompt <version>, temperature <t>, seed <s>
@@ -265,6 +268,7 @@ status: full | spike
 | Baseline 4 · cheaper | | | | | |
 | Candidate | | | | | |
 
+- **Candidate's dev score**: <value>, meets the bar yes | no. If no, it has no held-out score.
 - **Per-case results (R4)**: <file>, scorer <version>
 - **Bar** <value>: cleared yes | no
 - **Budgets**: met yes | no

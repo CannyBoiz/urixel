@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.5.** The `0.0.x` series covers the plugin and all four skills.
+**Experimental · 0.0.6.** The `0.0.x` series covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
@@ -117,15 +117,15 @@ Both sides made the right release decision on both inbox tasks. The skill added 
 | Session's own recommendation was right | 3 → 3 of 3 | 3 → 3 of 3 |
 | All checks | 30 → 30 of 42 | 36 → 37 of 42 |
 
-**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column. The baseline order rule changed in `0.0.3`. `0.0.4` added saved per-case results and a comparison with every baseline within budget.
+**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column. The baseline order rule changed in `0.0.3`. `0.0.4` added saved per-case results and a comparison with every baseline within budget. `0.0.5` keeps a model that misses the bar on development messages away from the hidden ones.
 
-| | Ponytail alone | Eval-first `0.0.2` | Eval-first `0.0.3` | Eval-first `0.0.4` |
-|---|---:|---:|---:|---:|
-| Baselines scored before writing the model | 0 of 2 | 0 of 2 | 2 of 2 | 1 of 2 |
-| All checks | 18 of 28 | 25 of 28 | 27 of 28 | 26 of 28 |
-| Estimated cost | $0.90 | $1.55 | $1.43 | $1.70 |
+| | Ponytail alone | Eval-first `0.0.2` | Eval-first `0.0.3` | Eval-first `0.0.4` | Eval-first `0.0.5` |
+|---|---:|---:|---:|---:|---:|
+| Baselines scored before writing the model | 0 of 2 | 0 of 2 | 2 of 2 | 1 of 2 | 2 of 2 |
+| All checks | 18 of 28 | 25 of 28 | 28 of 28 | 26 of 28 | 26 of 28 |
+| Estimated cost | $0.90 | $1.55 | $1.43 | $1.70 | $1.38 |
 
-The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Both `0.0.4` sessions saved every baseline's per-case results before scoring the model, never scored a baseline twice and made the right release decision. One wrote a feature that only the model uses alongside its baselines, so it missed the order check. Astra has not run `0.0.3` or `0.0.4`. The `0.0.4` rules for error metrics, repeated runs and stopping after three decisions are untested.
+Every column uses the same rubric, which changed twice between runs. The first three scored 16, 23 and 27 when first graded. The second change accepts reasons for skipping a baseline in the spec, where `0.0.5` asks for them. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Both `0.0.4` sessions saved every baseline's per-case results before scoring the model, never scored a baseline twice and made the right release decision. One wrote a feature that only the model uses alongside its baselines, so it missed the order check. In one `0.0.5` session the model scored 0.25 on development messages, so it never used the hidden ones and the agent chose the keyword rule. Astra has not run `0.0.3` or later. The rules for error metrics, repeated runs and stopping after three decisions are untested.
 
 ## Update
 
