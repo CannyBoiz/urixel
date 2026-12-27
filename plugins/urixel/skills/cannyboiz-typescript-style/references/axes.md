@@ -1,6 +1,6 @@
 # Axes, vocabulary and where the style stands
 
-Background for `style.md`: the vocabulary, the five axes TS codebases differ along, where this style sits on each, and every rule's Spring/.NET root. Read it to explain why code is shaped this way; the rules themselves live in `style.md` and the path references (`elysia.md`, `hono.md`, `nestjs.md`).
+Background for `style.md`: the vocabulary, the five axes TS codebases differ along, where this style sits on each, and every rule's Spring/.NET root. Read it to explain why code is shaped this way; the rules themselves live in `style.md` and the path references (`hono.md`, `nestjs.md`, `elysia.md`).
 
 ## Rule labels
 
@@ -19,8 +19,8 @@ Some terms are established; others are a working vocabulary created while analyz
 | TS/JS purist | Invented here | Shorthand for a developer who writes idiomatic, mainstream TypeScript. Not someone who rejects classes or types on principle. |
 | Typical TS developer | Invented here | A generalization from common practice in Hono, Express and Fastify projects, tutorials and open source. Not survey data. |
 | KEEP / PURIST | Invented here | The rule labels above. |
-| Path | Recipe-specific | One of the style's three framework variants, Elysia, Hono or NestJS, each with its own reference file. |
-| Operation | Recipe-specific | On the Elysia path, an exported async function that takes `db` first and holds a feature's rules and queries (R1). |
+| Path | Recipe-specific | One of the style's three framework variants, Hono, NestJS or Elysia, each with its own reference file. |
+| Operation function | Recipe-specific | An exported async function that takes `db` first and holds a feature's rules and queries, such as `deleteDraftLesson(db, id)`. The Elysia path uses it where the Hono path uses a factory function (R1). |
 | Nest default | Recipe-specific | What the NestJS docs and `nest new` produce for the project's major version; where the docs offer options, the one the skill names. The NestJS path's yardstick. |
 | NEST DEFAULT / PICK | Invented here | NestJS path labels: a rule that is the Nest default, or a rule that names one of several options the docs offer. |
 | Type complexity budget | Invented here | R18's limit on how complex types may get in feature code |
@@ -98,23 +98,23 @@ A second dimension is **where tests assert**: at the HTTP boundary (status, body
 
 ## Where the style stands
 
-| Axis | Spring/.NET default | Elysia path | Hono path | NestJS path | Typical TS developer |
+| Axis | Spring/.NET default | Hono path | NestJS path | Elysia path | Typical TS developer |
 |---|---|---|---|---|---|
-| 1. Code style | Classes with annotations/attributes | Plain module functions that take `db` (`deleteDraftLesson`), with factories only for routes | Factory functions + interfaces (`createDataModule`, `createAdminSourceRoutes`, `Storage`) | Classes injected by class (`SourcesService`, `SourcesController`) | Plain module functions |
-| 1. Types and validation | DTO classes with validation annotations | Zod contracts in Elysia's schema slots, in the feature folder until a frontend imports them | A shared Zod contracts package | The same package, through Nest's Standard Schema support | Zod, often defined per route |
-| 2. Structure | Controller → service → repository | Feature folders: thin routes → operations that own their queries | Two layers: thin routes → a data module package; routes grouped by boundary, then resource | Feature modules: thin controllers → services that own their queries | Feature folders, or fat handlers |
-| 3. Wiring | DI container | `db` passed from `createApp` to each route factory, then to operations | Manual injection from one composition root (`createApp`) | Nest's container, with `AppModule` as the composition root | Direct imports of a shared `db` |
-| 4. Failures | Exceptions + global handler | Split by kind: returned `HTTPError` classes for expected failures, thrown errors for unexpected ones | Split by kind: Outcomes for expected failures, thrown errors for unexpected ones | Exceptions with a stable code (`ProblemException`), one catch-everything filter | Exceptions + `onError` |
-| 4. Error format | Framework Problem Details or custom error DTOs | RFC 9457 Problem Details with a stable `code`, and the request ID in an `x-request-id` header | RFC 9457 Problem Details with stable `code` and `requestId` | The same as Hono | Ad hoc `{ error: string }` |
-| 5. Testing | Container mocks (Mockito/Moq) | One tier at the HTTP boundary on real PostgreSQL; strict fakes only for other I/O | Strict injected fakes asserting at the HTTP boundary, typed spies for effects a client can't see; an integration tier on real PostgreSQL | The same as Hono, with fakes passed to `overrideProvider` and requests sent with `app.inject()` | `vi.mock`, or a real test database only |
+| 1. Code style | Classes with annotations/attributes | Factory functions + interfaces (`createDataModule`, `createAdminSourceRoutes`, `Storage`) | Classes injected by class (`SourcesService`, `SourcesController`) | Operation functions (`deleteDraftLesson`), with factories only for routes | Plain module functions |
+| 1. Types and validation | DTO classes with validation annotations | A shared Zod contracts package | The same package, through Nest's Standard Schema support | Zod contracts in Elysia's schema slots, in the feature folder until a frontend imports them | Zod, often defined per route |
+| 2. Structure | Controller → service → repository | Two layers: thin routes → a data module package; routes grouped by boundary, then resource | Feature modules: thin controllers → services that own their queries | Feature folders: thin routes → operation functions that own their queries | Feature folders, or fat handlers |
+| 3. Wiring | DI container | Manual injection from one composition root (`createApp`) | Nest's container, with `AppModule` as the composition root | `db` passed from `createApp` to each route factory, then to operation functions | Direct imports of a shared `db` |
+| 4. Failures | Exceptions + global handler | Split by kind: Outcomes for expected failures, thrown errors for unexpected ones | Exceptions with a stable code (`ProblemException`), one catch-everything filter | Split by kind: returned `HTTPError` classes for expected failures, thrown errors for unexpected ones | Exceptions + `onError` |
+| 4. Error format | Framework Problem Details or custom error DTOs | RFC 9457 Problem Details with stable `code` and `requestId` | The same as Hono | RFC 9457 Problem Details with a stable `code`, and the request ID in an `x-request-id` header | Ad hoc `{ error: string }` |
+| 5. Testing | Container mocks (Mockito/Moq) | Strict injected fakes asserting at the HTTP boundary, typed spies for effects a client can't see; an integration tier on real PostgreSQL | The same as Hono, with fakes passed to `overrideProvider` and requests sent with `app.inject()` | One tier at the HTTP boundary on real PostgreSQL; strict fakes only for other I/O | `vi.mock`, or a real test database only |
 
 ### Reading the table
-
-The Elysia path is the closest to typical TypeScript: plain functions in feature folders. It differs in two places. Handlers never query, and `db` arrives as a parameter instead of an import. It keeps the identity (contracts, Problem Details, database invariants, HTTP-boundary tests) and drops the factory module, Outcomes and database fakes, because Elysia's error classes and a real test database do those jobs.
 
 The Hono path isn't a muddled middle between OOP and purist TypeScript. It's a third, recognized tradition: **ports and adapters written with functions**. It's close to idiomatic Go: `createAdminSourceRoutes(data)` is Go's `NewSourceHandler(store)`, and Outcomes play the role of Go's returned errors. Every piece is standard in at least one world. What keeps it readable is applying the rules consistently.
 
 The NestJS path is the other tradition, the Spring one: an opinionated framework with a container, closest to Spring Boot. It keeps the identity (contracts, Problem Details, database invariants, HTTP-boundary tests with strict fakes) and takes Nest's accent instead of plain TypeScript's, so a Nest or Spring developer reads it without learning a house style.
+
+The Elysia path is the closest to typical TypeScript: operation functions in feature folders. It differs in two places. Handlers never query, and `db` arrives as a parameter instead of an import. It keeps the identity (contracts, Problem Details, database invariants, HTTP-boundary tests) and drops the factory module, Outcomes and database fakes, because Elysia's error classes and a real test database do those jobs.
 
 ### What turns a middle ground into an anti-pattern
 
@@ -123,7 +123,7 @@ The NestJS path is the other tradition, the Spring one: an opinionated framework
 
 ## Rules at a glance
 
-R1, R4, R5 and R7 to R10 in this table describe the Hono path; the Elysia and NestJS versions follow it.
+R1, R4, R5 and R7 to R10 in this table describe the Hono path; the NestJS and Elysia versions follow it.
 
 | Rule | Axis | Label | Spring/.NET root | A TS developer reads it as |
 |---|---|---|---|---|
@@ -147,19 +147,6 @@ R1, R4, R5 and R7 to R10 in this table describe the Hono path; the Elysia and Ne
 | R17 Strict injected fakes | Testing | KEEP | Contrasts with container mocks (Mockito/Moq) | Less common than `vi.mock` with direct imports, but easy to follow once the strict-fake helper's comment explains it |
 | R19 Security at the edge | Security | KEEP | The Spring Security filter chain and the ASP.NET Core middleware pipeline (request size limits, CORS policy, authentication middleware) | Standard Hono middleware |
 
-On the Elysia path:
-
-| Rule | Elysia path | Label | A TS developer reads it as |
-|---|---|---|---|
-| R1 Operations | Exported async functions that take `db` first | PURIST | The most common style in modern TS, with `db` passed in |
-| R4 Thin handlers | HTTP only, with queries and rules in `operations.ts` | KEEP | The official Elysia skill's controller and service split |
-| R5 A feature owns its queries | No data package by default | PURIST | A vertical slice |
-| R7 Pass `db` down | `index.ts` connects, `createApp` passes it on | KEEP | Manual DI with one dependency |
-| R8–R10 Returned errors | `HTTPError.id()` classes that hold their code, status and `detail` | KEEP | Errors as values, the way Elysia documents them |
-| R11 Request ID | An `x-request-id` header instead of a body field | KEEP | A common header |
-| R15 Response schemas | `response: { 200: schema }` with a strict schema | KEEP | Elysia's built-in response validation |
-| R16, R17 Real database | One tier on PostgreSQL, with no database fake | PURIST | Ordinary integration tests |
-
 On the NestJS path:
 
 | Rule | NestJS path | Label | Spring root |
@@ -173,6 +160,19 @@ On the NestJS path:
 | R15 Serializer parses responses | `StandardSchemaSerializerInterceptor` with `@SerializeOptions({ schema })` | PICK | Jackson with response DTOs |
 | R19 Node adapter | `@nestjs/platform-node`, helmet, guards, throttler | NEST DEFAULT | The Security filter chain |
 
+On the Elysia path:
+
+| Rule | Elysia path | Label | A TS developer reads it as |
+|---|---|---|---|
+| R1 Operation functions | Exported async functions that take `db` first | PURIST | The most common style in modern TS, with `db` passed in |
+| R4 Thin handlers | HTTP only, with queries and rules in `operations.ts` | KEEP | The official Elysia skill's controller and service split |
+| R5 A feature owns its queries | No data package by default | PURIST | A vertical slice |
+| R7 Pass `db` down | `index.ts` connects, `createApp` passes it on | KEEP | Manual DI with one dependency |
+| R8–R10 Returned errors | `HTTPError.id()` classes that hold their code, status and `detail` | KEEP | Errors as values, the way Elysia documents them |
+| R11 Request ID | An `x-request-id` header instead of a body field | KEEP | A common header |
+| R15 Response schemas | `response: { 200: schema }` with a strict schema | KEEP | Elysia's built-in response validation |
+| R16, R17 Real database | One tier on PostgreSQL, with no database fake | PURIST | Ordinary integration tests |
+
 The shared PURIST rules, R2 and R14, have one theme: **let TypeScript's type system carry more weight than C# habits assume.** Everything about structure, boundaries and testing is identity worth keeping.
 
 ## Maintaining this skill
@@ -182,5 +182,5 @@ The shared PURIST rules, R2 and R14, have one theme: **let TypeScript's type sys
   - "Add a route to delete a Draft Lesson, returning 409 if it isn't a Draft."
   - "Add a data module operation that renames a Source, with not-found and URL-conflict cases." (On Elysia: "Rename a Source, with not-found and URL-conflict cases.")
   - "Here's an Express handler from a tutorial; rewrite it in my style." (On Elysia, use an Elysia handler with the query inside.)
-  - "Start a new backend for a lesson-planning app." (Checks the Elysia, Hono or NestJS question and its recommendation.)
+  - "Start a new backend for a lesson-planning app." (Checks the Hono or NestJS question and its recommendation, and that Elysia isn't suggested.)
 - The recipe should describe how I actually write TypeScript, not how I once planned to.

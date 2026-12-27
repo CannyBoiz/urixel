@@ -2,9 +2,9 @@
 
 The Spring/.NET discipline of explicit boundaries, explicit dependencies and stable contracts, in TypeScript that a developer of the chosen framework reads without friction. The style has three paths, one per framework:
 
-- **Elysia**: plain operations and thin handlers, with Elysia's own error classes ([elysia.md](elysia.md)).
 - **Hono**: ports and adapters, written with functions instead of classes ([hono.md](hono.md)).
 - **NestJS**: the Nest default, with classes, Nest's container and Nest's exceptions ([nestjs.md](nestjs.md)).
+- **Elysia**: operation functions and thin handlers, with Elysia's own error classes ([elysia.md](elysia.md)). Only for a repo on Elysia 2 or a user who asks for it.
 
 This file holds the rules the paths share; the path reference holds the rest. Shared rules are labelled **KEEP** (a Spring/.NET habit that translates well, written in TS idiom) or **PURIST** (the idiomatic TS way, chosen over a C#/Java instinct).
 
@@ -13,7 +13,7 @@ The skill covers server-side TypeScript and the workspace packages it uses: rout
 ## Steps
 
 1. **Read the repo's conventions**: `AGENTS.md` / `CLAUDE.md`, ADRs, specs, and patterns the code applies consistently. A convention the repo has decided wins over any rule here or in the path reference; the rules fill what the repo leaves open. Where the repo and a rule differ, write the task in the repo's style, and end your report by proposing a migration ticket that converts the whole convention in one PR, unless the repo's tracker already has one. Each repo keeps one convention per concern.
-2. Use the framework chosen in [the skill](../SKILL.md). Read only its path reference, [Elysia](elysia.md), [Hono](hono.md) or [NestJS](nestjs.md). A class, decorator or exception that the chosen path prescribes needs no migration ticket.
+2. Use the framework chosen in [the skill](../SKILL.md). Read only its path reference, [Hono](hono.md), [NestJS](nestjs.md) or [Elysia](elysia.md). A class, decorator or exception that the chosen path prescribes needs no migration ticket.
 3. **For project setup or lint configuration**, read [tooling.md](tooling.md) first. For dependency work, use the `cannyboiz-dependency-management` skill.
 4. **Write** by the rules here and in the path reference, copying the shapes in the path's canonical example.
 5. **Done** when every rule, R1 to R19, has been checked against the change, here and in the path reference, and each difference from a rule is either fixed or follows a named repo convention. Before finishing, check the change against [pitfalls.md](pitfalls.md) and the path reference's pitfalls, the traps agents fall into most often.
@@ -33,7 +33,7 @@ The skill covers server-side TypeScript and the workspace packages it uses: rout
 - Express a fixed set of values as a Zod enum, a string literal union or an `as const` array, never as an `enum`, and leave out `namespace`. Constructor parameter properties follow the path's R1.
 - Keep data as plain objects typed by schemas, with no DTO classes and no getters or setters.
 - Type a value that isn't checked yet as `unknown`, never `any`, and narrow it by parsing.
-- Annotate the public surface (exported functions, module interfaces, public methods); let TypeScript infer locals and internal return types. Leave an exported function's return type off where an annotation would widen what it infers: a function returning a Hono or Elysia app or route group (R4), an Elysia path operation (R8), the Outcome helpers `ok` and `fail` (R9), and helpers that carry a library's generics (R18).
+- Annotate the public surface (exported functions, module interfaces, public methods); let TypeScript infer locals and internal return types. Leave an exported function's return type off where an annotation would widen what it infers: a function returning a Hono or Elysia app or route group (R4), an operation function on the Elysia path (R8), the Outcome helpers `ok` and `fail` (R9), and helpers that carry a library's generics (R18).
 - Share code through functions, not abstract base classes. The NestJS path's exceptions and the Elysia path's error classes (R9) are the only class hierarchies.
 
 **Why.** These habits make TS read as "Java in TypeScript". `enum` and `namespace` are also non-erasable syntax: the frontend's `erasableSyntaxOnly` rejects them in the shared contracts package, and on the Hono path Node's type stripping rejects them everywhere.

@@ -2,7 +2,7 @@
 
 Read this when the repo depends on Elysia 2, or the user chose Elysia for a new backend. It holds what `style.md` leaves to the path: R1, R4, R5 and R7 to R10 in full, the Elysia half of the other rules, the tooling, the pitfalls and the canonical example. A shared rule not named here applies as `style.md` states it.
 
-The path is **plain operations and thin handlers**, with Elysia's own error classes.
+The path is **operation functions and thin handlers**, with Elysia's own error classes.
 
 ## Docs and other skills
 
@@ -24,7 +24,7 @@ src/
   schema.ts             Drizzle tables
   routes/lessons/
     index.ts            createLessonRoutes(db): HTTP only
-    operations.ts       Plain functions that take db: rules and queries
+    operations.ts       Operation functions: rules and queries
     errors.ts           HTTPError classes with stable codes
     contracts.ts        Zod request and response schemas
 test/lessons.test.ts    HTTP tests on real PostgreSQL
@@ -32,7 +32,7 @@ test/lessons.test.ts    HTTP tests on real PostgreSQL
 
 ### Code style and structure
 
-- **R1 · Operations are plain functions.** An operation is an exported async function whose first parameter is `db: Database`, so it also accepts a transaction. Use a factory only to wire routes, or when several functions share a client, config or state.
+- **R1 · Operation functions.** An operation function is an exported async function whose first parameter is `db: Database`, so it also accepts a transaction. Use a factory only to wire routes, or when several functions share a client, config or state.
 - **R2 · Inferred return types.** Leave the return type off operations, route factories and `createApp`. Elysia and Eden read each route's exact failures from them.
 - **R3 · Names.** Route factories are `createXRoutes`. Error classes are named for the problem, such as `LessonNotDraft`. Relative imports end in `.ts`.
 - **R4 · Handlers stay thin.** A handler validates, calls operations and responds. Queries and business rules live in operations. Thin means HTTP only, not an extra layer: call the operation that does the work, with no function in between that only forwards the call. Write handlers inline, so Elysia infers their types.

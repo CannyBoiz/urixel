@@ -1,6 +1,6 @@
 # Tooling
 
-Read this when setting up a project, together with the tooling section of the path reference ([elysia.md](elysia.md), [hono.md](hono.md) or [nestjs.md](nestjs.md)). In an existing repo, its tooling is a convention (`style.md` step 1): change a tool only through a migration ticket.
+Read this when setting up a project, together with the tooling section of the path reference ([hono.md](hono.md), [nestjs.md](nestjs.md) or [elysia.md](elysia.md)). In an existing repo, its tooling is a convention (`style.md` step 1): change a tool only through a migration ticket.
 
 ## Setting up a project
 
@@ -73,7 +73,7 @@ These hold on every path, except where a note says otherwise. The path reference
 
 Any ORM or query builder fits if it can:
 
-1. stay inside the data layer, with nothing ORM-specific in that layer's public API: the data package on the Hono path, the services on the NestJS path, the feature's operations on the Elysia path, where the `db` parameter is the one ORM type (R5);
+1. stay inside the data layer, with nothing ORM-specific in that layer's public API: the data package on the Hono path, the services on the NestJS path, the feature's operation functions on the Elysia path, where the `db` parameter is the one ORM type (R5);
 2. report constraint violations with a stable error code, either the database's own (PostgreSQL's `23505`) or a documented ORM equivalent, so the data layer can turn them into expected failures (R12);
 3. run multi-step changes in one transaction and lock rows (`FOR UPDATE`) inside it (R12);
 4. generate or apply migrations from files committed to the repo;
