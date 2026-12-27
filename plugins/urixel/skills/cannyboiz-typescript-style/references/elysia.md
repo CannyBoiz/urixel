@@ -288,8 +288,10 @@ export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export function connect(url: string) {
   const db = drizzle(url);
-  // Without a listener, a dropped idle connection ends the process.
+  // Without both listeners, losing a connection ends the process: one covers idle connections,
+  // the other a connection between two queries of a transaction, whose next query then fails.
   db.$client.on("error", (error) => console.error("Idle database connection lost", error));
+  db.$client.on("connect", (client) => client.on("error", () => {}));
   return db;
 }
 ```
