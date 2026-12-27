@@ -22,7 +22,7 @@ The skill covers trained models (classifiers, regressors, anomaly detectors, ran
 - **Model seam**: a seam whose output comes from a trained model or an LLM (R11).
 - **Candidate**: the model or LLM feature being built at a model seam.
 - **Baseline**: one simpler alternative on the baseline ladder (R4). The last score on `main` is the main score, never a baseline.
-- **Eligible baseline**: a baseline that meets the budgets (R2). The **best baseline** is the eligible one with the highest held-out score.
+- **Eligible baseline**: a baseline that meets the budgets (R2). The **best baseline** is the eligible one with the best held-out score: the highest, or the lowest for an error metric such as MAE.
 - **Eval set**: the frozen cases every baseline and the candidate are scored on, split into a dev set and a held-out set (R3).
 - **Eval spec**: the job, metric, bar and margin agreed for a model seam before building it (R2). It is not the spec `/to-spec` writes, though that spec can carry it.
 - **Bar**: the held-out score the candidate must reach to ship (R2).
@@ -73,7 +73,7 @@ Each model seam's feature gets its own folder, `evals/<feature>/`, holding `SPEC
 
 - **Job**: what goes in and what a correct output is, in one or two sentences.
 - **Why a model**: which R1 conditions hold, and for an LLM wrapper, what it adds.
-- **Metric**: how one output is scored and how scores combine. Choose it for the job:
+- **Metric**: how one output is scored, how scores combine across cases and runs, and whether higher or lower is better. Choose it for the job:
   - Imbalanced classes: precision, recall, F1 or PR-AUC, never accuracy alone.
   - A score meant to track an outcome: rank correlation (Spearman) against that outcome.
   - Structured output: exact match or a check in code.
@@ -105,10 +105,10 @@ The [template](#evalsfeaturespecmd) below is the shape to copy.
 
 Write the baselines and score them on the held-out set. Then write the candidate and add it to the same scoring script. Write any code, features or prompt they share with the baseline that needs it first.
 
-- **Save per-case results** for every system in `evals/<feature>/`: one row per case and run, with the case ID, its independent unit (R2), the prediction and its grade. Record the eval set and scorer versions with them, and link the file from `RESULTS.md`.
+- **Save per-case results** for every system in `evals/<feature>/`: one row per case and run, with the case ID, its independent unit (R2), the run number, the prediction and its grade. Record the eval set and scorer versions with them, and link the file from `RESULTS.md`.
 - **Reuse saved results** in every later comparison. Score a baseline again only when the baseline, the eval set or the scorer changes.
 - **Read them only to decide** (R6, R7). Tuning uses dev cases.
-- **Skip a baseline** only with a one-line reason in `RESULTS.md`, written before any held-out scoring. Always score baseline 1. It costs almost nothing, so the candidate always has an eligible baseline to beat.
+- **Skip a baseline** only with a one-line reason in `RESULTS.md`, written before any held-out scoring. Always score baseline 1. It costs almost nothing, so it should always be eligible.
 
 | Baseline | Trained model | LLM feature |
 |---|---|---|
@@ -117,7 +117,7 @@ Write the baselines and score them on the held-out set. Then write the candidate
 | 3 · Simple | Logistic or linear regression on the same features | Keyword search (BM25) for retrieval; the same model with a plain prompt and no wrapper |
 | 4 · Cheaper | A smaller model, or fewer features | A smaller or cheaper model with the same prompt |
 
-**Why.** Each baseline answers its own question. Baseline 1: did the candidate learn anything at all? Baseline 2: does it beat a human-written rule? Baseline 3: does the complex version beat a simple one? Baseline 4: is the expensive version worth its price? Scored first, they set the score to reach: the bar, or the best baseline plus the margin if that is higher. Totals alone can't show which cases two systems got wrong together, so R6 needs the per-case results.
+**Why.** Each baseline answers its own question. Baseline 1: did the candidate learn anything at all? Baseline 2: does it beat a human-written rule? Baseline 3: does the complex version beat a simple one? Baseline 4: is the expensive version worth its price? Scored first, they set the score to reach: the bar, or the best baseline improved by the margin if that is harder. Totals alone can't show which cases two systems got wrong together, so R6 needs the per-case results.
 
 #### R5 · Grade with the cheapest reliable grader
 
@@ -131,10 +131,10 @@ Prefer, in this order:
 
 #### R6 · Measure uncertainty in the gain
 
-- Run a nondeterministic system several times per case (at least 3) and report the mean and the spread. Where the job needs it, report pass@k (succeeds at least once in k tries) or pass^k (succeeds every time in k tries).
+- Run a nondeterministic system several times per case (at least 3). Score each run over all the cases, then report the mean and the spread across runs. Where the job needs it, report pass@k (succeeds at least once in k tries) or pass^k (succeeds every time in k tries).
 - Report a trained model's held-out score with a confidence interval. Cross-validation folds count only toward development (R3).
-- Compare the candidate with each eligible baseline on the same held-out cases, by joining their saved results (R4). Express gain so positive means better. For F1, subtract baseline F1 from candidate F1.
-- Compute a confidence interval for each **paired gain**. For example, bootstrap whole senders together with all their messages and both systems' predictions. Recompute both F1 scores and their difference in each draw. Keep repeated runs of a case together.
+- Compare the candidate with each eligible baseline on the same held-out cases, by joining their saved results (R4). Express gain so positive means better. For F1, subtract baseline F1 from candidate F1. For an error metric such as MAE, subtract the candidate's from the baseline's.
+- Compute a confidence interval for each **paired gain**. For example, bootstrap whole senders together with all their messages and both systems' predictions. Recompute both F1 scores and their difference in each draw. Keep repeated runs of a case together, and average F1 across runs the same way in each draw.
 - The gain is supported only if the lower bound is **strictly above zero** against every eligible baseline. If any interval touches or crosses zero, or paired evidence is unavailable, report the gain as inconclusive. Separate score intervals and variation across seeds cannot establish a paired gain.
 - Record the pinned versions, temperature and seeds with every result.
 
@@ -144,7 +144,7 @@ Prefer, in this order:
 
 #### R7 · Ship what clears the bar, and nothing heavier
 
-1. Ship the candidate only if it meets the held-out bar and budgets, its measured gain over the best baseline meets the margin, **and** R6 supports a positive gain.
+1. Ship the candidate only if it meets the held-out bar and budgets, at least one baseline is eligible, its measured gain over the best baseline meets the margin, **and** R6 supports a positive gain.
 2. Otherwise ship the simplest baseline that meets the held-out bar and budgets.
 3. If none qualifies, iterate or revisit R1. If the evidence is insufficient, collect fresh independent cases before deciding again.
 
@@ -155,7 +155,7 @@ Use every lower bound in the decision code and record them in `RESULTS.md`. Test
 - Run a fast subset on every PR that touches the model, prompt, retrieval, features or eval set. Run the full set on merge to main, or nightly.
 - If CI filters by path, include the seam's code, prompt files, shared inputs and `evals/<feature>/`. Verify that a prompt-only change triggers the job. Run the fast subset unconditionally when the paths cannot cover shared dependencies reliably.
 - Run the system itself each time. Saved results (R4) replay an old decision and can't show a regression. A gate run is not a new R7 decision.
-- Fail the build when the score falls below the bar, or more than an agreed tolerance below the main score.
+- Fail the build when the score misses the bar, or is worse than the main score by more than an agreed tolerance.
 - Track cost and latency per run next to the score.
 - A model upgrade is a change like any other: it runs the full evals before it merges.
 - In a repo with CI, the first model seam adds the gate, and later ones add their fast subset to it. In a repo without CI, the gate is one eval command, documented in `evals/<feature>/`, and your report proposes a ticket to add CI.
@@ -243,8 +243,8 @@ status: full | spike
 
 - **Job**: <input> → <correct output>, in one or two sentences.
 - **Why a model (R1)**: <which conditions hold; for an LLM wrapper, what it adds>
-- **Metric**: <how one output is scored>, combined as <mean | F1 | Spearman | ...>
-- **Bar**: <metric> ≥ <value>
+- **Metric**: <how one output is scored>, combined as <mean | F1 | Spearman | ...>, averaged over <k> runs, <higher | lower> is better
+- **Bar**: <metric> <≥ | ≤> <value>
 - **Margin over the best baseline**: ≥ <value>
 - **Paired gain (R6)**: <method>, <confidence level>, grouped by <independent unit>. Require lower bound > 0 against every eligible baseline.
 - **Budgets**: ≤ <cost> per call, p95 ≤ <latency>
