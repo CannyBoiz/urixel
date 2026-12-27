@@ -169,6 +169,7 @@ The thin-handler rule matches the name `db`, so a renamed or destructured handle
 |---|---|
 | A handler ignores a returned failure. It still compiles and answers 204 | Return the operation's result directly. When success has no body, write `if (failure) return failure`. Test each failure code (R16) |
 | A failure returned inside `db.transaction` after a write, which commits that write | Check before the first write. To undo one, throw inside the transaction and turn it into the failure outside (R8, R12) |
+| An operation that catches `23505` while running in a caller's transaction. PostgreSQL has already aborted it, so the commit drops the caller's earlier writes without an error | Put the write in its own `db.transaction` and catch outside it. Inside another transaction, Drizzle turns that into a savepoint (R1, R12) |
 | `.beforeHandle()` on an instance | The method is `.onBeforeHandle()`. `beforeHandle` is the route option |
 | Hooks registered after `.use(routes)` | Register hooks first, because they only reach later routes. `onRequest` is the exception |
 | The official skill's Drizzle example, which queries an imported `db` inside the handler | Move the query to `operations.ts` and pass `db` in (R4, R7) |
