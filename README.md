@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.5.** The `0.0.x` series covers the plugin and all four skills.
+**Experimental · 0.0.6.** The `0.0.x` series covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
@@ -125,7 +125,7 @@ Both sides made the right release decision on both inbox tasks. The skill added 
 | All checks | 18 of 28 | 25 of 28 | 27 of 28 | 26 of 28 |
 | Estimated cost | $0.90 | $1.55 | $1.43 | $1.70 |
 
-The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Both `0.0.4` sessions saved every baseline's per-case results before scoring the model, never scored a baseline twice and made the right release decision. One wrote a feature that only the model uses alongside its baselines, so it missed the order check. Astra has not run `0.0.3` or `0.0.4`. The `0.0.4` rules for error metrics, repeated runs and stopping after three decisions are untested.
+The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Both `0.0.4` sessions saved every baseline's per-case results before scoring the model, never scored a baseline twice and made the right release decision. One wrote a feature that only the model uses alongside its baselines, so it missed the order check. Astra has not run `0.0.3` or `0.0.4`. The `0.0.4` rules for error metrics, repeated runs and stopping after three decisions are untested, and so is eval-first `0.0.5`.
 
 ## Update
 
