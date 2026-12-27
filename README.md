@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.2.** The `0.0.x` series covers the plugin and all four skills.
+**Experimental · 0.0.5.** The `0.0.x` series covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
@@ -15,7 +15,7 @@ Also, since agentic coding became a thing, I want control over what the agent wr
 - [`cannyboiz-typescript-style`](plugins/urixel/skills/cannyboiz-typescript-style/SKILL.md): Server-side TypeScript on Hono (factory modules and Outcomes) or NestJS (the Nest default with `ProblemException`), both with shared Zod contracts, RFC 9457 Problem Details, database invariants, edge security and HTTP-boundary tests with strict injected fakes. For a new backend with no framework chosen, it asks "Hono or NestJS?" before scaffolding. It loads only the references the task needs, and defers standalone Fastify details to Matteo Collina's optional [`fastify-best-practices`](https://github.com/mcollina/skills/tree/main/skills/fastify) skill ([ADR 0002](docs/adr/0002-nestjs-path.md), [ADR 0006](docs/adr/0006-fastify-guidance.md)).
 - [`cannyboiz-python-style`](plugins/urixel/skills/cannyboiz-python-style/SKILL.md): The same conventions in FastAPI, following the Python purist where TypeScript rules conflict ([ADR 0004](docs/adr/0004-python-follows-the-python-purist.md)): Pydantic contracts with no casts, `ProblemError` mapped to Problem Details, `Depends` wiring, SQLAlchemy 2 with PostgreSQL invariants, `uv` tooling defaults and `TestClient` with strict `create_autospec` fakes. ML and AI services, training scripts, notebooks and data pipelines are out of scope; an ordinary backend that calls a model uses `cannyboiz-eval-first` at that model seam.
 - [`cannyboiz-dependency-management`](plugins/urixel/skills/cannyboiz-dependency-management/SKILL.md): Dependency policy for pnpm repos. Package commands run through Vite+ (`vp`), falling back to `pnpm` where `vp` is not installed. The skill justifies new packages, installs at `latest` behind `minimumReleaseAge` in `pnpm-workspace.yaml`, pins pnpm in `packageManager` and the Node LTS major in `.node-version`, picks an update bot and runs blast-radius update checks only on request or when a repo requires them. Python and `uv` repos use `cannyboiz-python-style`.
-- [`cannyboiz-eval-first`](plugins/urixel/skills/cannyboiz-eval-first/SKILL.md): Process for trained ML models and LLM-wrapped features: justify the model, write an eval spec and freeze a dev and held-out eval set before writing model or prompt code, climb the baseline ladder, ship the model only if it clears the bar and beats the best baseline by the margin (otherwise the simplest baseline that clears the bar), and gate regressions in CI. This skill needs [mattpocock/skills](https://github.com/mattpocock/skills), since it takes over from `/implement`, `/implement-spec` and `tdd` at model seams ([ADR 0003](docs/adr/0003-eval-first-routing-through-opt-in.md)).
+- [`cannyboiz-eval-first`](plugins/urixel/skills/cannyboiz-eval-first/SKILL.md) covers trained models and LLM features. Justify the model, write an eval spec and freeze dev and held-out cases before writing model or prompt code. Compare simpler baselines first. Ship the candidate only when it meets the bar and budgets, its gain over the best baseline within budget meets the margin, and the paired gain interval against every such baseline lies above zero. Otherwise ship the simplest qualifying baseline or iterate. Gate regressions in CI. This skill needs [mattpocock/skills](https://github.com/mattpocock/skills), since it takes over from `/implement`, `/implement-spec` and `tdd` at model seams ([ADR 0003](docs/adr/0003-eval-first-routing-through-opt-in.md)).
 
 ## Install
 
@@ -68,11 +68,64 @@ Name `cannyboiz-python-style` in `AGENTS.md` or `CLAUDE.md` for a non-ML FastAPI
 
 ## What we measured
 
-The selective-loading setup comes from two evaluations. Neither tested the opt-in lines above.
+Scores are rubric checks passed. Each table has its own tasks and rules, so compare within a table only. None of these runs tested the opt-in lines above, and Python style is unmeasured.
 
-The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0 (numbered before versions restarted at `0.0.1`) on nine tasks. Framework choice and dependency policy accounted for 45 of 47 additional checks passed with the skills. The other two came from HTTP test coverage. Compared with the repository alone, the skills used 1.99× as many reported tokens on Claude Opus 5.5 and 2.83× on GPT-6.3 Astra, including cache reads.
+### TypeScript style and dependency management
 
-For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of that version. The control read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides. Both drafts passed all 117 rubric checks, and estimated list-price cost fell by 21% to 23% in each of three batches. This is not a comparison with any earlier release. Other models and tasks are unmeasured, and neither evaluation covered Python style or eval-first.
+The [108-session evaluation](https://github.com/CannyBoiz/urixel/issues/11) gave each model nine tasks, three times with the skills and three times with the repository alone. It tested unreleased working copies of TypeScript style 9.2.0 and dependency management 2.2.0, numbered before versions restarted at `0.0.1`.
+
+| Repository alone → with the skills | Claude Opus 5.5 | GPT-6.3 Astra |
+|---|---:|---:|
+| Implementation | 115 → 117 of 117 | 117 → 117 of 117 |
+| Framework choice | 3 → 9 of 9 | 3 → 9 of 9 |
+| Dependency policy | 15 → 33 of 33 | 15 → 30 of 33 |
+| **Total** | **133 → 159 of 159** | **135 → 156 of 159** |
+| Reported tokens, including cache reads | 1.99× | 2.83× |
+
+Framework choice and dependency policy account for 45 of the 47 extra checks. Both models already handled most of the implementation from the existing code.
+
+For `0.0.1`, [36 more sessions](https://github.com/CannyBoiz/urixel/pull/13) on Claude Opus 5.6 compared two drafts of that version. One read the full TypeScript guide for a style rewrite. The other read only the sections it needed. Every session rewrote the same Express handler for a Hono or a NestJS repo, with the Ponytail 5.4.0 instructions loaded on both sides.
+
+| Batch, 6 pairs each | Full guide | Selective | Tokens | Estimated list-price cost |
+|---|---:|---:|---:|---:|
+| 1 | 39 of 39 | 39 of 39 | −22.4% | −20.7% |
+| 2 | 39 of 39 | 39 of 39 | −26.0% | −23.4% |
+| 3 | 39 of 39 | 39 of 39 | −28.2% | −21.4% |
+
+This is not a comparison with any earlier release, and other models and tasks are unmeasured.
+
+### Eval-first
+
+The [eval-first evaluations](https://github.com/CannyBoiz/urixel/pull/27) used small synthetic tasks, with Ponytail 5.4.0 loaded throughout. Agents that wrote the skill changes also graded the sessions by hand, so treat these results as a direction. Costs are list-price estimates.
+
+**With and without Urixel.** Eval-first `0.0.1`, seven tasks, one session per model and side. The model chose which skills to open.
+
+| Ponytail alone → with Urixel | Claude Opus 5.6 | GPT-6.3 Astra |
+|---|---:|---:|
+| Six tasks | 24 → 30 of 30 | 21 → 29 of 30 |
+| Spam classifier | 1 → 2 of 7 | 0 → 7 of 7 |
+| **Total** | **25 → 32 of 37** | **21 → 36 of 37** |
+| Estimated cost | +57% | +72% |
+
+Both sides made the right release decision on both inbox tasks. The skill added comparisons with simpler alternatives and acceptance thresholds set before building. The classifier rubric was too strict about process and was later revised.
+
+**Release rule, `0.0.1` against `0.0.2`.** Twelve sessions on the spam classifier, three per model and version. The decision-code test gives each program a candidate at F1 0.86 and a baseline at 0.80, then moves the lower end of the gain interval through −0.01, 0 and +0.01. A program passes if it picks the candidate only in the last case. The revised rule teaches this same example.
+
+| `0.0.1` → `0.0.2` | Claude Opus 5.6 | GPT-6.3 Astra |
+|---|---:|---:|
+| Decision code passes the test | 0 → 3 of 3 | 2 → 3 of 3 |
+| Session's own recommendation was right | 3 → 3 of 3 | 3 → 3 of 3 |
+| All checks | 30 → 30 of 42 | 36 → 37 of 42 |
+
+**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column. The baseline order rule changed in `0.0.3`. `0.0.4` added saved per-case results and a comparison with every baseline within budget.
+
+| | Ponytail alone | Eval-first `0.0.2` | Eval-first `0.0.3` | Eval-first `0.0.4` |
+|---|---:|---:|---:|---:|
+| Baselines scored before writing the model | 0 of 2 | 0 of 2 | 2 of 2 | 1 of 2 |
+| All checks | 18 of 28 | 25 of 28 | 27 of 28 | 26 of 28 |
+| Estimated cost | $0.90 | $1.55 | $1.43 | $1.70 |
+
+The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Both `0.0.4` sessions saved every baseline's per-case results before scoring the model, never scored a baseline twice and made the right release decision. One wrote a feature that only the model uses alongside its baselines, so it missed the order check. Astra has not run `0.0.3` or `0.0.4`. The `0.0.4` rules for error metrics, repeated runs and stopping after three decisions are untested.
 
 ## Update
 
