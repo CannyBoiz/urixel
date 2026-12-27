@@ -18,6 +18,8 @@ With the "must be a Draft" check removed, every fake-based test still passed. On
 
 - **Elysia is never suggested.** It isn't as stable as Hono or Fastify: 2.0 is a release candidate, and I don't want it as my primary framework. An existing Elysia 2 repo or an explicit request selects the path, the way [ADR 0006](0006-fastify-guidance.md) handles Fastify.
 - **The style is called operation functions**, to pair with the Hono path's factory functions and match `operations.ts`. A factory function builds an object that remembers `db`. An operation function receives `db` and does the work.
+- **An operation function is at most one transaction.** `Database` and `Transaction` are separate types, so one operation can't run inside another's transaction. Shared steps are private helpers that take `tx`. The cost is that a small helper needed both inside and outside a transaction is written twice.
+- **Routes call other services** and pass the result to the operation, so no transaction waits on a network call.
 - **The request ID is an `x-request-id` header**, an exception to R11, because a returned `HTTPError` doesn't know the request.
 - **Validation failures answer 400 `validation_failed`**, not Elysia's 422, to match the Python skill.
 - **Operation functions know HTTP statuses.** Returning `HTTPError` ties them to Elysia. That removes the mapping layer and gives Eden exact types.
@@ -28,6 +30,7 @@ With the "must be a Draft" check removed, every fake-based test still passed. On
 
 - **The Hono path's style on Elysia**: rejected. It duplicates `HTTPError`, blurs Eden's error types and needs about twice the test code.
 - **Elysia's mainstream style, with queries in handlers**: rejected. It breaks the one rule that is fixed.
+- **One `Database` type that also accepts a transaction**, so operations can call each other: rejected. Calling an operation with `db` where `tx` was meant compiled and passed lint, and its row stayed after the transaction rolled back. With separate types that call still compiles, but no operation needs to make it.
 - **Asking "Elysia, Hono or NestJS?"**: rejected. It would put a release candidate in front of someone who never asked about it.
 - **Calling the style "transaction script"**, Martin Fowler's name for the closest pattern: rejected. `axes.md` already uses it to describe fat handlers.
 - **A separate Elysia skill**: rejected for the reason in ADR 0002. The shared rules would exist twice and drift.

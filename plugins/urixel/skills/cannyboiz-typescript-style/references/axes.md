@@ -20,7 +20,7 @@ Some terms are established; others are a working vocabulary created while analyz
 | Typical TS developer | Invented here | A generalization from common practice in Hono, Express and Fastify projects, tutorials and open source. Not survey data. |
 | KEEP / PURIST | Invented here | The rule labels above. |
 | Path | Recipe-specific | One of the style's three framework variants, Hono, NestJS or Elysia, each with its own reference file. |
-| Operation function | Recipe-specific | An exported async function that takes `db` first and holds a feature's rules and queries, such as `deleteDraftLesson(db, id)`. The Elysia path uses it where the Hono path uses a factory function (R1). |
+| Operation function | Recipe-specific | An exported async function that does one database job for a route, in at most one transaction, such as `deleteDraftLesson(db, id)`. The Elysia path uses it where the Hono path uses a factory function (R1). |
 | Nest default | Recipe-specific | What the NestJS docs and `nest new` produce for the project's major version; where the docs offer options, the one the skill names. The NestJS path's yardstick. |
 | NEST DEFAULT / PICK | Invented here | NestJS path labels: a rule that is the Nest default, or a rule that names one of several options the docs offer. |
 | Type complexity budget | Invented here | R18's limit on how complex types may get in feature code |

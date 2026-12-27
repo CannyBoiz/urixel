@@ -73,7 +73,7 @@ Every error response is RFC 9457 `application/problem+json`, with a stable `code
 
 - Uniqueness and relational rules are database constraints. The code that runs the query catches the driver error (PostgreSQL `23505` for a unique violation) and turns it into the expected failure (R8).
 - A state rule ("only a Draft can be edited") reads its row `FOR UPDATE`, or applies a conditional `UPDATE … WHERE status = …`, inside the transaction that writes.
-- Multi-step changes run in one transaction.
+- Multi-step changes run in one transaction. Every query inside it uses the transaction's own handle, `tx`. A query on `db` there runs on another connection, so it survives a rollback and can wait on the transaction's own locks.
 - Every read that a write depends on is locked or is part of the write itself.
 
 **Why.** An unlocked read before a write lets two concurrent requests both pass the check. A constraint or a lock can't be raced.
@@ -162,7 +162,7 @@ Tests build the app the way production does and inject fakes into it. The path r
 - A **strict fake** rejects every operation the test didn't override, so an unexpected call fails loudly.
 - An override is a plain async function or a typed `vi.fn<Api["operation"]>()` stub with an implementation (`mockResolvedValue`, `mockRejectedValue`, `mockImplementation`). A stub without one returns `undefined`: the compiler accepts it, the route turns it into a 500, and the test can pass for the wrong reason.
 - A fake holds only the state the code under test needs, such as an object one call stores and a later call reads. Calls a client can't see are observed with a runner spy (a `vi.fn()` override, or `vi.spyOn(fake, "deleteObject")`) and asserted with `toHaveBeenCalledWith`.
-- Project modules and I/O clients always arrive through injection; `vi.mock` of project modules stays out. Patching runtime globals through the runner is fine: fake timers (`vi.useFakeTimers()`), `Date`, `console`.
+- The database handle, I/O clients and any module that holds one arrive through injection; `vi.mock` of project modules stays out. A route imports an operation function directly, because the `db` it passes in is injected. Patching runtime globals through the runner is fine: fake timers (`vi.useFakeTimers()`), `Date`, `console`.
 - A third-party I/O client that can't be injected is wrapped in a module of your own (R1), injected like any other.
 - On another runner, use its equivalents (node:test: `mock.fn`, `mock.method`, `mock.timers`).
 

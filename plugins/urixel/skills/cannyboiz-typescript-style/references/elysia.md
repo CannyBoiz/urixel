@@ -20,7 +20,7 @@ A rule here wins over that skill, and the installed version's types win over bot
 src/
   index.ts              Reads the environment, connects, listens
   app.ts                createApp({ db, ... }): middleware, error mapping, routes
-  db.ts                 connect() and the Database type
+  db.ts                 connect(), and the Database and Transaction types
   schema.ts             Drizzle tables
   routes/lessons/
     index.ts            createLessonRoutes(db): HTTP only
@@ -32,7 +32,10 @@ test/lessons.test.ts    HTTP tests on real PostgreSQL
 
 ### Code style and structure
 
-- **R1 · Operation functions.** An operation function is an exported async function whose first parameter is `db: Database`, so it also accepts a transaction. Use a factory only to wire routes, or when several functions share a client, config or state.
+- **R1 · Operation functions.** An operation function is an exported async function that does one database job for a route, in at most one transaction. Its first parameter is `db: Database`.
+  - Steps that operations share are transaction helpers: private functions that take `tx: Transaction`. The two types are separate, so passing the wrong handle to either one fails typecheck.
+  - When a route also needs another service, such as storage, the route calls it and passes the result to the operation. No transaction then waits on a network call.
+  - Use a factory only to wire routes, or when several functions share a client, config or state.
 - **R2 · Inferred return types.** Leave the return type off operations, route factories and `createApp`. Elysia and Eden read each route's exact failures from them.
 - **R3 · Names.** Route factories are `createXRoutes`. Error classes are named for the problem, such as `LessonNotDraft`. Relative imports end in `.ts`.
 - **R4 · Handlers stay thin.** A handler validates, calls operations and responds. Queries and business rules live in operations. Thin means HTTP only, not an extra layer: call the operation that does the work, with no function in between that only forwards the call. Write handlers inline, so Elysia infers their types.
@@ -169,7 +172,6 @@ The thin-handler rule matches the name `db`, so a renamed or destructured handle
 |---|---|
 | A handler ignores a returned failure. It still compiles and answers 204 | Return the operation's result directly. When success has no body, write `if (failure) return failure`. Test each failure code (R16) |
 | A failure returned inside `db.transaction` after a write, which commits that write | Check before the first write. To undo one, throw inside the transaction and turn it into the failure outside (R8, R12) |
-| An operation that catches `23505` while running in a caller's transaction. PostgreSQL has already aborted it, so the commit drops the caller's earlier writes without an error | Put the write in its own `db.transaction` and catch outside it. Inside another transaction, Drizzle turns that into a savepoint (R1, R12) |
 | `.beforeHandle()` on an instance | The method is `.onBeforeHandle()`. `beforeHandle` is the route option |
 | Hooks registered after `.use(routes)` | Register hooks first, because they only reach later routes. `onRequest` is the exception |
 | The official skill's Drizzle example, which queries an imported `db` inside the handler | Move the query to `operations.ts` and pass `db` in (R4, R7) |
@@ -279,10 +281,10 @@ export const lessons = pgTable("lessons", {
 
 ```ts
 // src/db.ts
-import { drizzle, type NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
-import type { PgDatabase } from "drizzle-orm/pg-core";
+import { drizzle } from "drizzle-orm/node-postgres";
 
-export type Database = PgDatabase<NodePgQueryResultHKT>;
+export type Database = ReturnType<typeof connect>;
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export function connect(url: string) {
   const db = drizzle(url);
