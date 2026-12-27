@@ -117,15 +117,15 @@ Both sides made the right release decision on both inbox tasks. The skill added 
 | Session's own recommendation was right | 3 → 3 of 3 | 3 → 3 of 3 |
 | All checks | 30 → 30 of 42 | 36 → 37 of 42 |
 
-**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column. The baseline order rule changed in `0.0.3`.
+**The classifier again, with the test messages hidden.** Claude Opus 5.6, two sessions per column. The baseline order rule changed in `0.0.3`. `0.0.4` added saved per-case results and a comparison with every baseline within budget.
 
-| | Ponytail alone | Eval-first `0.0.2` | Eval-first `0.0.3` |
-|---|---:|---:|---:|
-| Baselines scored before writing the model | 0 of 2 | 0 of 2 | 2 of 2 |
-| All checks | 18 of 28 | 25 of 28 | 27 of 28 |
-| Estimated cost | $0.90 | $1.55 | $1.43 |
+| | Ponytail alone | Eval-first `0.0.2` | Eval-first `0.0.3` | Eval-first `0.0.4` |
+|---|---:|---:|---:|---:|
+| Baselines scored before writing the model | 0 of 2 | 0 of 2 | 2 of 2 | 1 of 2 |
+| All checks | 18 of 28 | 25 of 28 | 27 of 28 | 26 of 28 |
+| Estimated cost | $0.90 | $1.55 | $1.43 | $1.70 |
 
-The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Astra has not run `0.0.3`, and `0.0.4` is untested.
+The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Both `0.0.4` sessions saved every baseline's per-case results before scoring the model, never scored a baseline twice and made the right release decision. One wrote a feature that only the model uses alongside its baselines, so it missed the order check. Astra has not run `0.0.3` or `0.0.4`. The `0.0.4` rules for error metrics, repeated runs and stopping after three decisions are untested.
 
 ## Update
 
