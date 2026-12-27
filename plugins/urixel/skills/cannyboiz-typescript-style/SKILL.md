@@ -5,8 +5,6 @@ description: "Use when starting a new TypeScript backend, including choosing Hon
 
 # CannyBoiz TypeScript style
 
-*Version 0.0.2 · December 2026*
-
 ## Choose the framework
 
 Respect a framework the user already chose. In an existing backend, check the target package's `package.json` for `hono`, `@nestjs/core` or `elysia`. Keep that framework.

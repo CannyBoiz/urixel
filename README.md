@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.8.** The `0.0.x` series covers the plugin and all four skills.
+**Experimental · 0.0.9.** This version covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
@@ -98,6 +98,8 @@ This is not a comparison with any earlier release, and other models and tasks ar
 
 The [eval-first evaluations](https://github.com/CannyBoiz/urixel/pull/27) used small synthetic tasks, with Ponytail 5.4.0 loaded throughout. Agents that wrote the skill changes also graded the sessions by hand, so treat these results as a direction. Costs are list-price estimates.
 
+Versions in this section are eval-first's own, from before Urixel moved to one version. Releases `v0.0.1` and `v0.0.2` shipped eval-first `0.0.1`, `v0.0.5` shipped `0.0.4`, and `v0.0.6` shipped `0.0.5`. Eval-first `0.0.2` and `0.0.3` were never released.
+
 **With and without Urixel.** Eval-first `0.0.1`, seven tasks, one session per model and side. The model chose which skills to open.
 
 | Ponytail alone → with Urixel | Claude Opus 5.6 | GPT-6.3 Astra |
@@ -156,11 +158,11 @@ Re-running `install` replaces the existing installation. Run `/skills reload` or
 
 ### Releases
 
-During the experimental `0.0.x` series, increment the patch number for the plugin and each changed skill. Each skill records its version in `SKILL.md`. For claims about quality or cost, link the evaluation and report the versions tested, baseline, sample size and measured result. Label estimates separately.
+During the experimental `0.0.x` series, increment the plugin's patch number when a skill changes. For claims about quality or cost, link the evaluation and report the plugin version tested, and the commit if that version wasn't released, with the baseline, sample size and measured result. Label estimates separately.
 
 Bump `version` together in `plugins/urixel/.codex-plugin/plugin.json`, the plugin entry in `.claude-plugin/marketplace.json` and `.antigravity-plugin/plugin.json`. Claude Code updates an installed plugin only when that version changes.
 
-Then publish a GitHub release tagged `v<version>` on `main`, with each skill's version in its notes. Mark it as the latest release (`gh release create --latest`).
+Then publish a GitHub release tagged `v<version>` on `main`, titled with its tag. Name the skills that changed in its notes. Mark it as the latest release (`gh release create --latest`).
 
 ### Python reference example
 

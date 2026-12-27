@@ -176,7 +176,7 @@ The shared PURIST rules, R2 and R14, have one theme: **let TypeScript's type sys
 
 ## Maintaining this skill
 
-- When I break a rule on purpose, I note why next to the rule. During the experimental `0.0.x` series, increment the patch number in `SKILL.md` when this skill changes.
+- When I break a rule on purpose, I note why next to the rule. When this skill changes, bump the plugin version.
 - Test changes with realistic prompts, then check each result against R1 to R19. Run each prompt on a Hono repo, a NestJS repo and an Elysia repo, where its feature doesn't exist yet; ez-dk-citizen already has the first two:
   - "Add a route to delete a Draft Lesson, returning 409 if it isn't a Draft."
   - "Rename a Source, with not-found and URL-conflict cases."
