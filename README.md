@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.4.** The `0.0.x` series covers the plugin and all four skills.
+**Experimental · 0.0.5.** The `0.0.x` series covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
@@ -15,7 +15,7 @@ Also, since agentic coding became a thing, I want control over what the agent wr
 - [`cannyboiz-typescript-style`](plugins/urixel/skills/cannyboiz-typescript-style/SKILL.md): Server-side TypeScript on Hono (factory modules and Outcomes) or NestJS (the Nest default with `ProblemException`), both with shared Zod contracts, RFC 9457 Problem Details, database invariants, edge security and HTTP-boundary tests with strict injected fakes. For a new backend with no framework chosen, it asks "Hono or NestJS?" before scaffolding. It loads only the references the task needs, and defers standalone Fastify details to Matteo Collina's optional [`fastify-best-practices`](https://github.com/mcollina/skills/tree/main/skills/fastify) skill ([ADR 0002](docs/adr/0002-nestjs-path.md), [ADR 0006](docs/adr/0006-fastify-guidance.md)).
 - [`cannyboiz-python-style`](plugins/urixel/skills/cannyboiz-python-style/SKILL.md): The same conventions in FastAPI, following the Python purist where TypeScript rules conflict ([ADR 0004](docs/adr/0004-python-follows-the-python-purist.md)): Pydantic contracts with no casts, `ProblemError` mapped to Problem Details, `Depends` wiring, SQLAlchemy 2 with PostgreSQL invariants, `uv` tooling defaults and `TestClient` with strict `create_autospec` fakes. ML and AI services, training scripts, notebooks and data pipelines are out of scope; an ordinary backend that calls a model uses `cannyboiz-eval-first` at that model seam.
 - [`cannyboiz-dependency-management`](plugins/urixel/skills/cannyboiz-dependency-management/SKILL.md): Dependency policy for pnpm repos. Package commands run through Vite+ (`vp`), falling back to `pnpm` where `vp` is not installed. The skill justifies new packages, installs at `latest` behind `minimumReleaseAge` in `pnpm-workspace.yaml`, pins pnpm in `packageManager` and the Node LTS major in `.node-version`, picks an update bot and runs blast-radius update checks only on request or when a repo requires them. Python and `uv` repos use `cannyboiz-python-style`.
-- [`cannyboiz-eval-first`](plugins/urixel/skills/cannyboiz-eval-first/SKILL.md) covers trained models and LLM features. Justify the model, write an eval spec and freeze dev and held-out cases before writing model or prompt code. Compare simpler baselines first. Ship the candidate only when it meets the bar and budgets, its gain over the best baseline meets the margin, and the paired gain interval lies above zero. Otherwise ship the simplest qualifying baseline or iterate. Gate regressions in CI. This skill needs [mattpocock/skills](https://github.com/mattpocock/skills), since it takes over from `/implement`, `/implement-spec` and `tdd` at model seams ([ADR 0003](docs/adr/0003-eval-first-routing-through-opt-in.md)).
+- [`cannyboiz-eval-first`](plugins/urixel/skills/cannyboiz-eval-first/SKILL.md) covers trained models and LLM features. Justify the model, write an eval spec and freeze dev and held-out cases before writing model or prompt code. Compare simpler baselines first. Ship the candidate only when it meets the bar and budgets, its gain over the best baseline within budget meets the margin, and the paired gain interval against every such baseline lies above zero. Otherwise ship the simplest qualifying baseline or iterate. Gate regressions in CI. This skill needs [mattpocock/skills](https://github.com/mattpocock/skills), since it takes over from `/implement`, `/implement-spec` and `tdd` at model seams ([ADR 0003](docs/adr/0003-eval-first-routing-through-opt-in.md)).
 
 ## Install
 
@@ -125,7 +125,7 @@ Both sides made the right release decision on both inbox tasks. The skill added 
 | All checks | 18 of 28 | 25 of 28 | 27 of 28 |
 | Estimated cost | $0.90 | $1.55 | $1.43 |
 
-The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Astra has not run `0.0.3`.
+The first two columns were regraded after a rubric correction. They scored 16 and 23 before it. Both `0.0.3` sessions saved the baseline scores to a JSON file first and wrote `RESULTS.md` at the end. Astra has not run `0.0.3`, and `0.0.4` is untested.
 
 ## Update
 
