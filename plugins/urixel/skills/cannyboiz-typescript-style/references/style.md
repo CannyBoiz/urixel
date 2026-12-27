@@ -1,25 +1,26 @@
 # Full TypeScript style guide
 
-The Spring/.NET discipline of explicit boundaries, explicit dependencies and stable contracts, in TypeScript that a developer of the chosen framework reads without friction. The style has two paths, one per framework:
+The Spring/.NET discipline of explicit boundaries, explicit dependencies and stable contracts, in TypeScript that a developer of the chosen framework reads without friction. The style has three paths, one per framework:
 
+- **Elysia**: plain operations and thin handlers, with Elysia's own error classes ([elysia.md](elysia.md)).
 - **Hono**: ports and adapters, written with functions instead of classes ([hono.md](hono.md)).
 - **NestJS**: the Nest default, with classes, Nest's container and Nest's exceptions ([nestjs.md](nestjs.md)).
 
-This file holds the rules both paths share; the path reference holds the rest. Shared rules are labelled **KEEP** (a Spring/.NET habit that translates well, written in TS idiom) or **PURIST** (the idiomatic TS way, chosen over a C#/Java instinct).
+This file holds the rules the paths share; the path reference holds the rest. Shared rules are labelled **KEEP** (a Spring/.NET habit that translates well, written in TS idiom) or **PURIST** (the idiomatic TS way, chosen over a C#/Java instinct).
 
 The skill covers server-side TypeScript and the workspace packages it uses: routes, modules, contracts and their tests. When the user asks why code is shaped this way, or how it compares to typical TS, read [axes.md](axes.md).
 
 ## Steps
 
 1. **Read the repo's conventions**: `AGENTS.md` / `CLAUDE.md`, ADRs, specs, and patterns the code applies consistently. A convention the repo has decided wins over any rule here or in the path reference; the rules fill what the repo leaves open. Where the repo and a rule differ, write the task in the repo's style, and end your report by proposing a migration ticket that converts the whole convention in one PR, unless the repo's tracker already has one. Each repo keeps one convention per concern.
-2. Use the framework chosen in [the skill](../SKILL.md). Read only its path reference, [Hono](hono.md) or [NestJS](nestjs.md). A class, decorator or exception that the NestJS path prescribes needs no migration ticket.
+2. Use the framework chosen in [the skill](../SKILL.md). Read only its path reference, [Elysia](elysia.md), [Hono](hono.md) or [NestJS](nestjs.md). A class, decorator or exception that the chosen path prescribes needs no migration ticket.
 3. **For project setup or lint configuration**, read [tooling.md](tooling.md) first. For dependency work, use the `cannyboiz-dependency-management` skill.
 4. **Write** by the rules here and in the path reference, copying the shapes in the path's canonical example.
 5. **Done** when every rule, R1 to R19, has been checked against the change, here and in the path reference, and each difference from a rule is either fixed or follows a named repo convention. Before finishing, check the change against [pitfalls.md](pitfalls.md) and the path reference's pitfalls, the traps agents fall into most often.
 
 ## Rules
 
-**Where each rule lives.** R1, R4, R5 and R7 to R10 live in the path reference. A rule marked *(continues in the path reference)* states here what holds on both paths, and the path reference adds how its framework does it, under the same number.
+**Where each rule lives.** R1, R4, R5 and R7 to R10 live in the path reference. A rule marked *(continues in the path reference)* states here what holds on every path, and the path reference adds how its framework does it, under the same number. Where a path reference names an exception to a shared rule, the exception wins on that path.
 
 **Other skills.** For framework and library API details, defer to their official skills and documentation; the path reference names them. This skill decides structure and style. When an API example elsewhere conflicts with a rule here or in the path reference (validation, error bodies, where data access lives, configuration), the rule wins. When this skill says nothing about how an API works, the official source wins. Docs and other skills may describe a newer major than the project uses, so check the installed version first ([tooling.md](tooling.md)).
 
@@ -32,8 +33,8 @@ The skill covers server-side TypeScript and the workspace packages it uses: rout
 - Express a fixed set of values as a Zod enum, a string literal union or an `as const` array, never as an `enum`, and leave out `namespace`. Constructor parameter properties follow the path's R1.
 - Keep data as plain objects typed by schemas, with no DTO classes and no getters or setters.
 - Type a value that isn't checked yet as `unknown`, never `any`, and narrow it by parsing.
-- Annotate the public surface (exported functions, module interfaces, public methods); let TypeScript infer locals and internal return types. Leave an exported function's return type off where an annotation would widen what it infers: a function returning a Hono app or route group (R4), the Outcome helpers `ok` and `fail` (R9), and helpers that carry a library's generics (R18).
-- Share code through functions, not abstract base classes. The NestJS path's exceptions (R9) are the one class hierarchy.
+- Annotate the public surface (exported functions, module interfaces, public methods); let TypeScript infer locals and internal return types. Leave an exported function's return type off where an annotation would widen what it infers: a function returning a Hono or Elysia app or route group (R4), an Elysia path operation (R8), the Outcome helpers `ok` and `fail` (R9), and helpers that carry a library's generics (R18).
+- Share code through functions, not abstract base classes. The NestJS path's exceptions and the Elysia path's error classes (R9) are the only class hierarchies.
 
 **Why.** These habits make TS read as "Java in TypeScript". `enum` and `namespace` are also non-erasable syntax: the frontend's `erasableSyntaxOnly` rejects them in the shared contracts package, and on the Hono path Node's type stripping rejects them everywhere.
 
@@ -144,11 +145,11 @@ Keep feature code at levels 1 and 2. Level 3 means a type you write yourself; co
 
 #### R16 · Test each thing where it lives (KEEP) *(continues in the path reference)*
 
-1. **Behaviour, through HTTP.** Route tests send requests to the app in process and assert what a client sees: status, Problem Details `code`, body, headers, and persisted effects observed through later requests. Each route gets a test for every failure code it can answer, sent to that route: a 404 tested on a neighbouring route doesn't cover a new one. Run two tiers: a default tier with injected fakes and no Docker, and an integration tier on real PostgreSQL.
+1. **Behaviour, through HTTP.** Route tests send requests to the app in process and assert what a client sees: status, Problem Details `code`, body, headers, and persisted effects observed through later requests. Each route gets a test for every failure code it can answer, sent to that route: a 404 tested on a neighbouring route doesn't cover a new one. The path reference sets the test tiers.
 2. **The schema, where it's defined.** Write rows directly and assert that PostgreSQL accepts or rejects them: constraints, cascades and migrations.
 3. **Faults HTTP can't cause, through the database handle.** Inject a forced rollback or a held lock.
 
-Run lint, type-checking and the default tests while editing. Run the PostgreSQL tier before handoff. For a stable invariant with many inputs, such as a serialization round trip, consider a property test with fast-check if examples leave gaps.
+For a stable invariant with many inputs, such as a serialization round trip, consider a property test with fast-check if examples leave gaps.
 
 An effect a client can't observe through HTTP, such as a storage cleanup or a log line, is asserted on a runner spy (R17). Everything else is asserted on what a client sees or what the database stores. Add end-to-end tests where a flow crosses several services. Name each test as a sentence that describes behaviour.
 
@@ -156,7 +157,7 @@ An effect a client can't observe through HTTP, such as a storage cleanup or a lo
 
 #### R17 · Fake dependencies by injection, strictly (KEEP) *(continues in the path reference)*
 
-Tests build the app the way production does and inject fakes into it.
+Tests build the app the way production does and inject fakes into it. The path reference says which dependencies to fake.
 
 - A **strict fake** rejects every operation the test didn't override, so an unexpected call fails loudly.
 - An override is a plain async function or a typed `vi.fn<Api["operation"]>()` stub with an implementation (`mockResolvedValue`, `mockRejectedValue`, `mockImplementation`). A stub without one returns `undefined`: the compiler accepts it, the route turns it into a 500, and the test can pass for the wrong reason.

@@ -1,5 +1,7 @@
 # NestJS is a second framework path, chosen per greenfield
 
+> [ADR 0007](0007-elysia-path.md) adds Elysia as a third path, so the question is now "Elysia, Hono or NestJS?" The rest of this decision stands.
+
 `cannyboiz-typescript-style` covers NestJS as well as Hono. Nest is opinionated and close to Spring, so a Spring or Nest developer reads a Nest backend without learning a house style. A new backend starts with the agent asking "Hono or NestJS?" and recommending one from the project (NestJS when the context doesn't decide); an existing repo's `package.json` decides. The NestJS rules follow the **Nest default** for v12, and where the docs offer options, the skill names a pick:
 
 - **Zod contracts** over class-validator DTO classes, although the docs list class-validator first and most Nest code uses it: the contracts package is shared with the frontend, and a decorated class can't be.
