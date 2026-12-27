@@ -285,7 +285,10 @@ import type { PgDatabase } from "drizzle-orm/pg-core";
 export type Database = PgDatabase<NodePgQueryResultHKT>;
 
 export function connect(url: string) {
-  return drizzle(url);
+  const db = drizzle(url);
+  // Without a listener, a dropped idle connection ends the process.
+  db.$client.on("error", (error) => console.error("Idle database connection lost", error));
+  return db;
 }
 ```
 
