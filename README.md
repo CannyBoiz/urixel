@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.6.** The `0.0.x` series covers the plugin and all four skills.
+**Experimental · 0.0.7.** The `0.0.x` series covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
@@ -61,7 +61,7 @@ For an existing TypeScript repo, add these lines to `AGENTS.md` or `CLAUDE.md` s
 ```md
 Follow nearby TypeScript code and project checks. Use `cannyboiz-typescript-style` for a new backend choice or an explicit style request.
 Test each changed route's failure cases, including missing records where applicable. Check that the numeric Problem Details status matches the HTTP response.
-Use `cannyboiz-dependency-management` for pnpm dependency work and requested update checks.
+Use `cannyboiz-dependency-management` for standalone Node.js CLI tools in pnpm repos, dependency work and requested update checks.
 ```
 
 Name `cannyboiz-python-style` in `AGENTS.md` or `CLAUDE.md` for a non-ML FastAPI repo. In a repo with model seams, add the [`## Evals` opt-in](plugins/urixel/skills/cannyboiz-eval-first/SKILL.md#agentsmd-opt-in) so `/to-spec` and `/to-tickets` carry each model seam's eval spec, and `/implement` and `/implement-spec` use `cannyboiz-eval-first` there instead of `tdd` ([ADR 0003](docs/adr/0003-eval-first-routing-through-opt-in.md)).
