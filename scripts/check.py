@@ -2,7 +2,8 @@
 # requires-python = ">=3.12"
 # dependencies = ["markdown-it-py==4.4.0"]
 # ///
-"""Checks what breaks silently here: versions that differ, dead links and invalid JSON.
+"""Checks what breaks silently here: versions that differ, dead links, invalid JSON and guide
+code that differs from the project it comes from.
 
 Run `uv run scripts/check.py` from anywhere. CI runs it too.
 """
@@ -19,6 +20,10 @@ from markdown_it import MarkdownIt
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 MARKDOWN = MarkdownIt().enable("table")
+STYLE = "plugins/urixel/skills/cannyboiz-typescript-style/references"
+# Every ts and json block in these guides must be code from the example project.
+GUIDES = [f"{STYLE}/hono.md", f"{STYLE}/style.md", f"{STYLE}/tooling.md"]
+EXAMPLE = "examples/hono-sources-api"
 errors: list[str] = []
 
 
@@ -93,9 +98,37 @@ def check_markdown(path: pathlib.Path) -> None:
                 errors.append(f"{name}:{line}: no such heading: {link}")
 
 
+def tracked(pattern: str) -> list[str]:
+    listed = subprocess.check_output(["git", "-C", REPO, "ls-files", "-z", pattern], text=True)
+    return listed.split("\0")[:-1]
+
+
+def unindented(code: str) -> str:
+    return "\n".join(line.strip() for line in code.strip().splitlines())
+
+
+def check_guide_code() -> None:
+    sources = {file: unindented((REPO / file).read_text()) for file in tracked(EXAMPLE)}
+    for guide in GUIDES:
+        for token in MARKDOWN.parse((REPO / guide).read_text()):
+            if token.type != "fence" or token.info not in ("ts", "json"):
+                continue
+            # A first line such as `// packages/data/src/sources.ts` names the file.
+            comment, _, code = token.content.partition("\n")
+            if not comment.startswith("//"):
+                comment, code = "", token.content
+            if comment.startswith("// Shape only"):
+                continue
+            path = re.match(r"// (\S+/\S+\.ts)\b", comment)
+            places = [sources.get(f"{EXAMPLE}/{path[1]}", "")] if path else sources.values()
+            if not any(unindented(code) in place for place in places):
+                line = token.map[0] + 1 if token.map else 0
+                errors.append(f"{guide}:{line}: this code isn't in {EXAMPLE}/{path[1] if path else ''}")
+
+
 check_versions()
-listed = subprocess.check_output(["git", "-C", REPO, "ls-files", "-z", "*.md"], text=True)
-for file in listed.split("\0")[:-1]:
+check_guide_code()
+for file in tracked("*.md"):
     check_markdown(REPO / file)
 if errors:
     sys.exit("\n".join(errors))

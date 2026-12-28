@@ -1,0 +1,69 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!packages/data/drizzle"] },
+  "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 100 },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "nursery": {
+        "noFloatingPromises": "error",
+        "useConsistentFunctionStyle": {
+          "level": "warn",
+          "options": { "style": "declaration", "allowArrowFunctions": true }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/backend/src/**/*.ts", "packages/*/src/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": { "noNonNullAssertion": "error", "noProcessEnv": "error" },
+          "nursery": {
+            "noUnsafeTypeAssertion": "error",
+            "noJsRestrictedProperties": {
+              "level": "error",
+              "options": {
+                "entries": [
+                  { "object": "vi", "property": "mock", "message": "R17: use the real database." }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/backend/src/index.ts", "apps/backend/src/testing/**"],
+      "linter": { "rules": { "style": { "noProcessEnv": "off" } } }
+    },
+    {
+      "includes": ["**/routes/**/*.ts", "!**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noJsRestrictedProperties": {
+              "level": "error",
+              "options": {
+                "entries": [
+                  { "object": "db", "property": "select", "message": "R4: use an operation." },
+                  { "object": "db", "property": "insert", "message": "R4: use an operation." },
+                  { "object": "db", "property": "update", "message": "R4: use an operation." },
+                  { "object": "db", "property": "delete", "message": "R4: use an operation." },
+                  { "object": "db", "property": "transaction", "message": "R4: use an operation." },
+                  { "object": "db", "property": "execute", "message": "R4: use an operation." },
+                  { "object": "db", "property": "query", "message": "R4: use an operation." }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "javascript": { "formatter": { "quoteStyle": "double" } },
+  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
+}

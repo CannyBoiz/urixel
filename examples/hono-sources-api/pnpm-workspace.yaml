@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm's supply-chain defaults, written out so a change of default can't loosen them.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+blockExoticSubdeps: true
+strictDepBuilds: true
+
+# One-document lockfile, so GitHub's dependency graph reads it; CI and images enforce the pnpm pin.
+pmOnFail: ignore
+
+allowBuilds:
+  esbuild: true

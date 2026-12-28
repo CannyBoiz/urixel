@@ -23,7 +23,7 @@ For Hono API details, use the official `hono` skill from the Hono team, and hono
 **Why.** A factory whose only state is `db` builds an object nobody needs. One that holds a client gives the same encapsulation as a C# class behind an interface, without `this`, `new` or a container.
 
 ```ts
-// Holds a client, so it is a factory. Shape only; method names are illustrative.
+// Shape only: it holds a client, so it is a factory. Method names are illustrative.
 export interface Storage {
   createUploadUrl(key: string, sizeBytes: number): Promise<string>;
   deleteObject(key: string): Promise<void>;
@@ -43,7 +43,7 @@ export function createS3Storage(options: { region: string; bucket: string }): St
 - A factory is `createX(options)`, named for what it builds. A route factory is `create<Boundary><Resource>Routes`, for example `createAdminSourceRoutes`.
 - An operation is a verb and its subject, and takes `db` first: `createSource(db, input)`, `deleteDraftLesson(db, id)`.
 - Write named and exported functions as declarations; small local helpers may be arrow functions.
-- Tests are `*.test.ts`; tests needing real infrastructure are `*.integration.test.ts`.
+- Tests are `*.test.ts`.
 - Relative imports include the `.ts` extension; `rewriteRelativeImportExtensions` makes `tsc` emit `.js`.
 - An expected failure's code is its Outcome code (R9).
 
@@ -63,8 +63,14 @@ One workspace package owns the ORM, schema, migrations and connection pool, and 
 
 ```json
 "exports": {
-  ".": { "types": "./src/index.ts", "default": "./dist/src/index.js" },
-  "./testing": { "types": "./src/testing.ts", "default": "./dist/src/testing.js" }
+  ".": {
+    "types": "./src/index.ts",
+    "default": "./dist/src/index.js"
+  },
+  "./testing": {
+    "types": "./src/testing.ts",
+    "default": "./dist/src/testing.js"
+  }
 }
 ```
 
@@ -127,9 +133,9 @@ Inside a transaction, check for expected failures before the first write. A fail
 An operation that can fail in an expected way returns an `Outcome`, and callers branch on `result.ok`. The data package's `outcome.ts` exports the type and two helpers:
 
 ```ts
+// packages/data/src/outcome.ts
 export type Outcome<Value, Code extends string> =
-  | { ok: true; value: Value }
-  | { ok: false; code: Code };
+  { ok: true; value: Value } | { ok: false; code: Code };
 
 export function ok<Value>(value: Value) {
   return { ok: true as const, value };
@@ -146,6 +152,7 @@ export function fail<Code extends string>(code: Code) {
 - A failure that carries data is one more union member next to the `Outcome`, built by spreading `fail`. Its route answers it before `refuse` (R10).
 
 ```ts
+// Shape only: a failure that carries data.
 export async function patchLesson(db: Database, id: number, input: PatchLessonRequest): Promise<
   | Outcome<LessonDetail, "lesson_not_found" | "lesson_not_editable">
   | { ok: false; code: "lesson_publication_incomplete"; missing: FieldError[] }
@@ -165,7 +172,8 @@ One file, such as `errors/problem-details.ts`, holds the status and `detail` of 
 type Refusal = readonly [status: ContentfulStatusCode, detail: string];
 
 const refusals = {
-  source_not_found: [404, "Source was not found."],
+  lesson_not_found: [404, "Lesson was not found."],
+  lesson_not_draft: [409, "Only Draft Lessons can be deleted."],
   source_url_conflict: [409, "A Source with this URL already exists."],
 } satisfies Record<string, Refusal>;
 // `refuse` accepts only these codes, so a new failure code fails typecheck until it has a row.
@@ -224,13 +232,19 @@ Hono's RPC client (`hc`) can derive a TypeScript client's types from the routes,
 Validation middleware carries the schema's output type, so `c.req.valid("json")` already has it.
 
 ```ts
+// apps/backend/src/middleware/validation.ts
 // Returns sValidator's inferred type, so handlers get the schema's output with no casts.
-export function validateRequest<
-  Target extends "json" | "param" | "query",
-  Schema extends ZodType,
->(target: Target, schema: Schema) {
+export function validateRequest<Target extends "json" | "param" | "query", Schema extends ZodType>(
+  target: Target,
+  schema: Schema,
+) {
   return sValidator(target, schema, (result, c: Context<RequestIdEnvironment>) => {
-    // return Problem Details when validation fails
+    if (result.success) return;
+    const errors = result.error.map(({ path = [], message }) => ({
+      path: path.map((part) => String(typeof part === "object" ? part.key : part)).join("."),
+      message,
+    }));
+    return problem(c, 400, "request_invalid", "The request has invalid fields.", { errors });
   });
 }
 
@@ -249,10 +263,7 @@ An operation function maps its rows to the contract shape and parses them with t
 
 ```ts
 // apps/backend/src/middleware/validation.test-d.ts
-import {
-  type CreateSourceRequest,
-  createSourceRequestSchema,
-} from "@app/contracts";
+import { type CreateSourceRequest, createSourceRequestSchema } from "@app/contracts";
 import { Hono } from "hono";
 import { expectTypeOf, test } from "vitest";
 
@@ -279,6 +290,7 @@ An operation that reads a row and then changes it gets one test where another tr
 Use the real database. Force a database fault by spying on the method the operation calls, such as `vi.spyOn(db, "transaction")`. Other I/O, such as storage or email, is passed into `createApp` and replaced by a strict fake:
 
 ```ts
+// Shape only, for the Storage in R1.
 // Every operation rejects unless the test overrides it, so an unexpected call fails loudly.
 export function createFakeStorage(overrides: Partial<Storage> = {}): Storage {
   return {
@@ -318,7 +330,8 @@ Read with [tooling.md](tooling.md) when setting up a project.
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "formatter": { "enabled": true, "indentStyle": "space" },
+  "files": { "includes": ["**", "!packages/data/drizzle"] },
+  "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 100 },
   "linter": {
     "enabled": true,
     "rules": {
@@ -365,13 +378,13 @@ Read with [tooling.md](tooling.md) when setting up a project.
               "level": "error",
               "options": {
                 "entries": [
-                  { "object": "db", "property": "select", "message": "R4: use an operation function." },
-                  { "object": "db", "property": "insert", "message": "R4: use an operation function." },
-                  { "object": "db", "property": "update", "message": "R4: use an operation function." },
-                  { "object": "db", "property": "delete", "message": "R4: use an operation function." },
-                  { "object": "db", "property": "transaction", "message": "R4: use an operation function." },
-                  { "object": "db", "property": "execute", "message": "R4: use an operation function." },
-                  { "object": "db", "property": "query", "message": "R4: use an operation function." }
+                  { "object": "db", "property": "select", "message": "R4: use an operation." },
+                  { "object": "db", "property": "insert", "message": "R4: use an operation." },
+                  { "object": "db", "property": "update", "message": "R4: use an operation." },
+                  { "object": "db", "property": "delete", "message": "R4: use an operation." },
+                  { "object": "db", "property": "transaction", "message": "R4: use an operation." },
+                  { "object": "db", "property": "execute", "message": "R4: use an operation." },
+                  { "object": "db", "property": "query", "message": "R4: use an operation." }
                 ]
               }
             }
@@ -387,7 +400,7 @@ Read with [tooling.md](tooling.md) when setting up a project.
 
 - Keep the R7 exception on the entry point and the test helpers, which read the test database's `DATABASE_URL`. The thin-handler rule matches the name `db`, so keep that parameter name. `as const` and `satisfies` still work elsewhere (R14).
 - `useConsistentFunctionStyle` flags only function expressions stored in variables (`const f = function () {}`); declarations and arrow functions both pass (R3).
-- Exclude generated migration folders through `files.includes`, e.g. `"!packages/data/drizzle"`.
+- `files.includes` leaves out the generated migrations.
 
 ## Pitfalls
 
@@ -404,7 +417,7 @@ Read with [tooling.md](tooling.md) when setting up a project.
 
 ## Canonical example: creating and listing Sources
 
-Every rule applied, with the tooling defaults. This is the shape to copy for a new feature. The contract is the one in `style.md` R13.
+Every rule applied, with the tooling defaults. This is the shape to copy for a new feature. The contract is the one in `style.md` R13. The code in this file comes from [a project whose tests run in CI](https://github.com/CannyBoiz/urixel/tree/main/examples/hono-sources-api). It also has what isn't shown here, such as `createApp`, `problem()` and `isDatabaseUnavailable`. Read those files there before you write your own.
 
 ### Operation functions (R1, R5, R8, R9, R12, R15)
 
@@ -420,7 +433,7 @@ import {
 import type { Database } from "./db/connect.ts";
 import { isPostgresError } from "./db/errors.ts";
 import { type SourceRow, sources } from "./db/schema.ts";
-import { fail, ok, type Outcome } from "./outcome.ts";
+import { fail, type Outcome, ok } from "./outcome.ts";
 
 export async function createSource(
   db: Database,
@@ -429,7 +442,10 @@ export async function createSource(
   try {
     const [row] = await db
       .insert(sources)
-      .values({ url: input.url, publishedAt: input.publishedAt ? new Date(input.publishedAt) : null })
+      .values({
+        url: input.url,
+        publishedAt: input.publishedAt ? new Date(input.publishedAt) : null,
+      })
       .returning();
     if (!row) throw new Error("Insert returned no Source");
     return ok(sourceResponseSchema.parse(toSource(row)));
@@ -454,6 +470,7 @@ function toSource(row: SourceRow) {
 An operation that checks before it writes does both in one transaction and locks the row:
 
 ```ts
+// packages/data/src/lessons.ts
 export async function deleteDraftLesson(
   db: Database,
   id: number,
