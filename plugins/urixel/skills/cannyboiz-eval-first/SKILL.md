@@ -5,8 +5,6 @@ description: "CannyBoiz's rule for ML models and LLM-wrapped features: justify t
 
 # CannyBoiz eval-first
 
-*Version 0.0.5 · December 2026*
-
 > I define success and a baseline before I build. The model has to clear the bar, beat the simpler alternative, and keep passing the same evals in CI.
 
 A model earns its place with numbers, not a demo. Every ML or LLM feature answers three questions, in order:

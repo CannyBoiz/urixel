@@ -2,7 +2,7 @@
 
 `cannyboiz-typescript-style` covers Elysia 2 next to Hono and NestJS, but only for a repo that already depends on it or a user who asks for it. The question in [ADR 0002](0002-nestjs-path.md) stays "Hono or NestJS?" The path's rules are operation functions and thin handlers: an exported function takes `db`, holds a feature's rules and queries, and returns an `HTTPError` class when it fails in an expected way.
 
-Comparing versions of the same module separated what I care about from what I was used to. Thin handlers are fixed: no queries or business rules inside a route handler. Factories and dependency injection are negotiable, and a plain function that takes `db` is enough. That idea doesn't depend on Elysia. Whether the Hono path should use it too is a separate decision.
+Comparing versions of the same module separated what I care about from what I was used to. Thin handlers are fixed: no queries or business rules inside a route handler. Factories and dependency injection are negotiable, and a plain function that takes `db` is enough. That idea doesn't depend on Elysia, and [ADR 0008](0008-operation-functions-on-hono.md) applies it to Hono.
 
 The evidence is small scratch projects built around deleting a Draft Lesson on real PostgreSQL. It explains the design and doesn't show that agents write better code with it.
 
@@ -17,7 +17,7 @@ With the "must be a Draft" check removed, every fake-based test still passed. On
 ## Decisions
 
 - **Elysia is never suggested.** It isn't as stable as Hono or Fastify: 2.0 is a release candidate, and I don't want it as my primary framework. An existing Elysia 2 repo or an explicit request selects the path, the way [ADR 0006](0006-fastify-guidance.md) handles Fastify.
-- **The style is called operation functions**, to pair with the Hono path's factory functions and match `operations.ts`. A factory function builds an object that remembers `db`. An operation function receives `db` and does the work.
+- **The style is called operation functions**, to pair with factory functions and match `operations.ts`. A factory function builds an object that remembers `db`. An operation function receives `db` and does the work.
 - **An operation function is at most one transaction.** `Database` and `Transaction` are separate types, so one operation can't run inside another's transaction. Shared steps are private helpers that take `tx`. The cost is that a small helper needed both inside and outside a transaction is written twice.
 - **Routes call other services** and pass the result to the operation, so no transaction waits on a network call.
 - **The request ID is an `x-request-id` header**, an exception to R11, because a returned `HTTPError` doesn't know the request.
@@ -40,8 +40,8 @@ With the "must be a Draft" check removed, every fake-based test still passed. On
 
 The paths disagree on purpose, so a reader comparing them shouldn't "fix" one toward the other:
 
-- **Modules.** Hono wraps persistence in one data module. Elysia has operation functions in each feature folder.
+- **Modules.** Hono keeps its operation functions in one data package. Elysia has them in each feature folder.
 - **Failures.** Hono maps Outcomes through one refusal table. Elysia returns error classes that hold their own status and `detail`.
-- **Tests.** Hono and NestJS run a default tier on strict fakes and a second tier on PostgreSQL. Elysia runs one tier on PostgreSQL, so its tests need a database.
+- **Tests.** NestJS runs a default tier on strict fakes and a second tier on PostgreSQL. Hono and Elysia run one tier on PostgreSQL, so their tests need a database.
 
 When Elysia 2 is stable, rerun the canonical example and revisit both the runtime and whether to suggest it.
