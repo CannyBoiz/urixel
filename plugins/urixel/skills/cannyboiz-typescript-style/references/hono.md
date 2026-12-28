@@ -162,7 +162,7 @@ export async function patchLesson(db: Database, id: number, input: PatchLessonRe
 One file, such as `errors/problem-details.ts`, holds the status and `detail` of every outcome code:
 
 ```ts
-type Refusal = readonly [status: keyof typeof problemTitles, detail: string];
+type Refusal = readonly [status: ContentfulStatusCode, detail: string];
 
 const refusals = {
   source_not_found: [404, "Source was not found."],
@@ -186,6 +186,30 @@ export const refuse = refuseWith({});
 - A route that deliberately answers a code differently declares the override at the top of its file: `const refuseDeletion = refuseWith({ lesson_not_editable: [409, "Only Draft Lessons can be deleted."] })`.
 - A code that needs a different Problem Details shape (an `errors` list) is answered by its route in an `if` before `refuse`, and stays out of the table.
 - Remove a row when its last operation goes. A leftover row still compiles.
+
+The same file holds the global error handler for what is thrown (R8). Hono's own middleware throws its 4xx answers there too: `bearerAuth` for a missing, wrong or malformed token, `bodyLimit`, `csrf`, and the validator for malformed JSON. A handler that answers 500 to everything turns them all into server errors. `problem()` takes the title from Node's `STATUS_CODES`.
+
+```ts
+// apps/backend/src/errors/problem-details.ts, registered with app.onError(handleError)
+export function handleError(error: Error, c: Context<RequestIdEnvironment>) {
+  // Thrown by Hono's middleware. The status decides the code, such as `unauthorized`.
+  if (error instanceof HTTPException && error.status < 500) {
+    const title = STATUS_CODES[error.status] ?? "Request Failed";
+    const challenge = error.getResponse().headers.get("WWW-Authenticate");
+    if (challenge) c.header("WWW-Authenticate", challenge);
+    return problem(c, error.status, title.toLowerCase().replaceAll(" ", "_"), `${title}.`);
+  }
+  console.error(`requestId=${c.get("requestId")}`, error);
+  // Thrown by timeout(timeoutMs, new HTTPException(503)).
+  if (error instanceof HTTPException && error.status === 503) {
+    return problem(c, 503, "request_timed_out", "The request took too long.");
+  }
+  if (isDatabaseUnavailable(error)) {
+    return problem(c, 503, "database_unavailable", "The database is unavailable.");
+  }
+  return problem(c, 500, "internal_error", "An unexpected error occurred.");
+}
+```
 
 **Why.** Each status and detail is written once, and a missing row is a type error at the route that needs it.
 
@@ -270,7 +294,7 @@ export function createFakeStorage(overrides: Partial<Storage> = {}): Storage {
 #### R19 · Security at the edge, the Hono half (KEEP)
 
 - Limit the body size with Hono's `bodyLimit` middleware, and set security headers with `secureHeaders`.
-- Authenticate and authorize protected routes in middleware.
+- Authenticate and authorize protected routes in middleware. `bearerAuth` throws its 401, so the error handler has to answer it (R10).
 - In greenfield projects, the built-in middleware to prefer is `requestId`, `bodyLimit`, `secureHeaders` and `timeout`.
 
 ## Tooling
@@ -370,6 +394,7 @@ Read with [tooling.md](tooling.md) when setting up a project.
 | Problem | Solution |
 |---|---|
 | A cast right after a validator (`c.req.valid("json") as X`) | Fix the validator's generics so the type flows (R14) |
+| An `onError` that answers 500 to everything, so a missing token answers 500 | Answer an `HTTPException` below 500 with its own status first (R10). Test a request without a token |
 | A route returns an outcome code with status 200 | Answer the outcome with `refuse(c, result.code)` (R10) |
 | A handler written as a separate controller function, losing its inferred param and input types | Write it inline in the route definition (R4) |
 | `createFactory()` from `hono/factory` to share the Env type, as the Hono skill advises | Pass the Env type as the generic of `new Hono<Env>()` in each route factory (R4) |
@@ -481,5 +506,13 @@ test("a duplicate Source URL answers 409 source_url_conflict", async () => {
   expect(response.status).toBe(409);
   expect(response.headers.get("content-type")).toBe("application/problem+json");
   expect((await response.json()).code).toBe("source_url_conflict");
+});
+
+test("a request without a token answers 401 unauthorized", async () => {
+  const response = await app.request("/api/admin/sources");
+
+  expect(response.status).toBe(401);
+  expect(response.headers.get("www-authenticate")).toContain("Bearer");
+  expect((await response.json()).code).toBe("unauthorized");
 });
 ```
