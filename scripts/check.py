@@ -1,6 +1,10 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["markdown-it-py==4.4.0"]
+# ///
 """Checks what breaks silently here: versions that differ, dead links and invalid JSON.
 
-Run `python3 scripts/check.py` from anywhere. CI runs it too.
+Run `uv run scripts/check.py` from anywhere. CI runs it too.
 """
 
 import collections
@@ -9,76 +13,83 @@ import pathlib
 import re
 import subprocess
 import sys
+from urllib.parse import unquote
+
+from markdown_it import MarkdownIt
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-FENCE = re.compile(r"^( *)```(\w*)\n(.*?)^\1```", re.S | re.M)
+MARKDOWN = MarkdownIt().enable("table")
 errors: list[str] = []
 
 
-def slug(heading: str) -> str:
-    """The anchor GitHub gives a heading."""
-    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
-
-
-assert slug("Antigravity (`agy`)") == "antigravity-agy"
-assert slug("R3 · Naming, the Hono half") == "r3--naming-the-hono-half"
-
-
 def anchors(text: str) -> set[str]:
+    """The anchors GitHub gives the headings: the visible text, lowercase, no punctuation."""
+    tokens = MARKDOWN.parse(text)
     seen = collections.Counter[str]()
     found = set()
-    for heading in re.findall(r"^#+ (.*)$", FENCE.sub("", text), re.M):
-        name = slug(heading)
+    for opening, heading in zip(tokens, tokens[1:]):
+        if opening.type != "heading_open":
+            continue
+        parts = [t.content for t in heading.children or [] if t.type in ("text", "code_inline")]
+        name = re.sub(r"[^\w\- ]", "", "".join(parts).lower()).replace(" ", "-")
         # A repeated heading gets -1, -2 and so on.
         found.add(f"{name}-{seen[name]}" if seen[name] else name)
         seen[name] += 1
     return found
 
 
-def check_versions() -> None:
-    def version(path: str) -> str:
-        return json.loads((REPO / path).read_text())["version"]
+assert anchors("# R3 · Use (`agy`)\n# [A b](c.md)\n# A *b*") == {"r3--use-agy", "a-b", "a-b-1"}
 
-    marketplace = json.loads((REPO / ".claude-plugin/marketplace.json").read_text())
+
+def check_versions() -> None:
+    def load(path: str) -> dict:
+        return json.loads((REPO / path).read_text())
+
     readme = re.search(r"Experimental · (\d+\.\d+\.\d+)\.", (REPO / "README.md").read_text())
     found = {
-        "plugins/urixel/.codex-plugin/plugin.json": version("plugins/urixel/.codex-plugin/plugin.json"),
-        ".antigravity-plugin/plugin.json": version(".antigravity-plugin/plugin.json"),
-        ".claude-plugin/marketplace.json": marketplace["plugins"][0]["version"],
-        "README.md": readme[1] if readme else "missing",
+        "Codex": load("plugins/urixel/.codex-plugin/plugin.json")["version"],
+        "Antigravity": load(".antigravity-plugin/plugin.json")["version"],
+        "Claude Code": load(".claude-plugin/marketplace.json")["plugins"][0]["version"],
+        "README": readme[1] if readme else "missing",
     }
     if len(set(found.values())) > 1:
         errors.append(f"versions differ: {found}")
 
 
-def check_markdown(path: pathlib.Path) -> None:
-    text = path.read_text()
-    name = path.relative_to(REPO)
-    for _, language, code in FENCE.findall(text):
-        if language != "json":
-            continue
-        # A block may show only part of an object, such as `"exports": { ... }`.
-        body = code if code.lstrip().startswith(("{", "[")) else "{" + code + "}"
-        try:
-            json.loads(body)
-        except ValueError as error:
-            errors.append(f"{name}: invalid json block: {error}")
+def is_json(code: str) -> bool:
+    try:
+        json.loads(code)
+        return True
+    except ValueError:
+        pass
+    # A block may show only part of an object, such as `"exports": { ... }`.
+    try:
+        return bool(json.loads("{" + code + "}"))
+    except ValueError:
+        return False
 
-    prose = re.sub(r"`[^`\n]*`", "", FENCE.sub("", text))
-    for link in re.findall(r"\]\(([^)\s]+)\)", prose):
-        if re.match(r"[a-z]+:", link):
-            continue
-        target_path, _, anchor = link.partition("#")
-        target = path.parent / target_path if target_path else path
-        if not target.exists():
-            errors.append(f"{name}: dead link: {link}")
-        elif anchor and target.suffix == ".md" and anchor not in anchors(target.read_text()):
-            errors.append(f"{name}: no such heading: {link}")
+
+def check_markdown(path: pathlib.Path) -> None:
+    name = path.relative_to(REPO)
+    for token in MARKDOWN.parse(path.read_text()):
+        line = token.map[0] + 1 if token.map else 0
+        if token.type == "fence" and token.info.split()[:1] == ["json"] and not is_json(token.content):
+            errors.append(f"{name}:{line}: invalid json block")
+        for child in token.children or []:
+            link = unquote(str(child.attrGet("href") or child.attrGet("src") or ""))
+            if not link or re.match(r"[a-z]+:", link):
+                continue
+            target_path, _, anchor = link.partition("#")
+            target = path.parent / target_path if target_path else path
+            if not target.exists():
+                errors.append(f"{name}:{line}: dead link: {link}")
+            elif anchor and target.suffix == ".md" and anchor not in anchors(target.read_text()):
+                errors.append(f"{name}:{line}: no such heading: {link}")
 
 
 check_versions()
-files = subprocess.check_output(["git", "-C", REPO, "ls-files", "*.md"], text=True).split("\n")
-for file in filter(None, files):
+listed = subprocess.check_output(["git", "-C", REPO, "ls-files", "-z", "*.md"], text=True)
+for file in listed.split("\0")[:-1]:
     check_markdown(REPO / file)
 if errors:
     sys.exit("\n".join(errors))

@@ -13,9 +13,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/check.py
-      # The Python skill's example is a copy of examples/python-sources-api.
-      - run: python3 scripts/build-python-example.py && git diff --exit-code
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag since v8
+      - run: uv run scripts/check.py
+      # The Python skill's example is a copy of examples/python-sources-api. `git add` makes
+      # the diff include a copy that was deleted.
+      - run: python3 scripts/build-python-example.py && git add -A && git diff --cached --exit-code
 
   python-example:
     runs-on: ubuntu-24.04
@@ -24,7 +26,7 @@ jobs:
         working-directory: examples/python-sources-api
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag since v8
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - run: uv run ruff format --check
       - run: uv run ruff check
