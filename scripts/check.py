@@ -7,13 +7,13 @@
 Run `uv run scripts/check.py` from anywhere. CI runs it too.
 """
 
-import collections
+import itertools
 import json
 import pathlib
 import re
 import subprocess
 import sys
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
@@ -25,16 +25,15 @@ errors: list[str] = []
 def anchors(text: str) -> set[str]:
     """The anchors GitHub gives the headings: the visible text, lowercase, no punctuation."""
     tokens = MARKDOWN.parse(text)
-    seen = collections.Counter[str]()
     found = set()
     for opening, heading in zip(tokens, tokens[1:]):
         if opening.type != "heading_open":
             continue
         parts = [t.content for t in heading.children or [] if t.type in ("text", "code_inline")]
         name = re.sub(r"[^\w\- ]", "", "".join(parts).lower()).replace(" ", "-")
-        # A repeated heading gets -1, -2 and so on.
-        found.add(f"{name}-{seen[name]}" if seen[name] else name)
-        seen[name] += 1
+        # A repeated heading gets the first free number: -1, -2 and so on.
+        numbered = (f"{name}-{n}" if n else name for n in itertools.count())
+        found.add(next(anchor for anchor in numbered if anchor not in found))
     return found
 
 
@@ -56,15 +55,19 @@ def check_versions() -> None:
         errors.append(f"versions differ: {found}")
 
 
+def reject(constant: str) -> None:
+    raise ValueError(f"{constant} isn't JSON")
+
+
 def is_json(code: str) -> bool:
     try:
-        json.loads(code)
+        json.loads(code, parse_constant=reject)
         return True
     except ValueError:
         pass
     # A block may show only part of an object, such as `"exports": { ... }`.
     try:
-        return bool(json.loads("{" + code + "}"))
+        return bool(json.loads("{" + code + "}", parse_constant=reject))
     except ValueError:
         return False
 
@@ -76,12 +79,15 @@ def check_markdown(path: pathlib.Path) -> None:
         if token.type == "fence" and token.info.split()[:1] == ["json"] and not is_json(token.content):
             errors.append(f"{name}:{line}: invalid json block")
         for child in token.children or []:
-            link = unquote(str(child.attrGet("href") or child.attrGet("src") or ""))
-            if not link or re.match(r"[a-z]+:", link):
+            link = str(child.attrGet("href") or child.attrGet("src") or "")
+            url = urlsplit(link)
+            if not link or url.scheme or url.netloc:
                 continue
-            target_path, _, anchor = link.partition("#")
-            target = path.parent / target_path if target_path else path
-            if not target.exists():
+            place, anchor = unquote(url.path), unquote(url.fragment)
+            # GitHub reads a leading slash as the top of the repository.
+            start = REPO if place.startswith("/") else path.parent
+            target = (start / place.lstrip("/")).resolve() if place else path
+            if not (target.is_relative_to(REPO) and target.exists()):
                 errors.append(f"{name}:{line}: dead link: {link}")
             elif anchor and target.suffix == ".md" and anchor not in anchors(target.read_text()):
                 errors.append(f"{name}:{line}: no such heading: {link}")

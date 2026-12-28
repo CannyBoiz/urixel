@@ -11,12 +11,12 @@ port=55439
 LD_LIBRARY_PATH=$root/packages/usr/lib/$(uname -m)-linux-gnu
 export LD_LIBRARY_PATH
 
-# After a crash, the PID in the file may belong to another program. PostgreSQL runs inside
-# its data folder, so compare that too.
+# After a crash, the PID in the file may belong to another program, so check that it is our
+# PostgreSQL, which runs inside its data folder.
 running() {
   local pid
   [ -f "$root/data/postmaster.pid" ] && read -r pid <"$root/data/postmaster.pid" &&
-    [ "/proc/$pid/cwd" -ef "$root/data" ]
+    [ "/proc/$pid/exe" -ef "$bin/postgres" ] && [ "/proc/$pid/cwd" -ef "$root/data" ]
 }
 
 start() {
