@@ -5,8 +5,6 @@ description: "Use in pnpm repos, with or without Vite+ (`vp`), for standalone No
 
 # CannyBoiz dependency management
 
-*Version 0.0.3 · December 2026 · split out of `cannyboiz-typescript-style` version 7.0.0*
-
 Which version of a dependency gets installed, how pnpm and its supply-chain settings are configured, and how updates are found and approved. In an existing repo, its tooling is a convention: change a tool only through a migration ticket.
 
 This skill covers pnpm repos only. `vp` runs whichever package manager a repo uses, so check that it's pnpm. In any other repo, follow that repo's conventions instead.

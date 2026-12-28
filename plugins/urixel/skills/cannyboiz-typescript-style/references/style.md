@@ -2,7 +2,7 @@
 
 The Spring/.NET discipline of explicit boundaries, explicit dependencies and stable contracts, in TypeScript that a developer of the chosen framework reads without friction. The style has three paths, one per framework:
 
-- **Hono**: ports and adapters, written with functions instead of classes ([hono.md](hono.md)).
+- **Hono**: operation functions and thin handlers, with factory functions for what is held between calls ([hono.md](hono.md)).
 - **NestJS**: the Nest default, with classes, Nest's container and Nest's exceptions ([nestjs.md](nestjs.md)).
 - **Elysia**: operation functions and thin handlers, with Elysia's own error classes ([elysia.md](elysia.md)). Only for a repo on Elysia 2 or a user who asks for it.
 
@@ -28,7 +28,7 @@ The skill covers server-side TypeScript and the workspace packages it uses: rout
 
 #### R2 · Drop the C#/Java carry-overs (PURIST)
 
-- Name interfaces for what they are: `DataModule`, not `IDataModule`.
+- Name interfaces for what they are: `Storage`, not `IStorage`.
 - Use `interface` for an API that gets implemented; use `type` for unions, derived types and everything else.
 - Express a fixed set of values as a Zod enum, a string literal union or an `as const` array, never as an `enum`, and leave out `namespace`. Constructor parameter properties follow the path's R1.
 - Keep data as plain objects typed by schemas, with no DTO classes and no getters or setters.
@@ -134,7 +134,7 @@ Parse incoming requests, responses from external services, and every result on i
 | Level | What it includes | Where it belongs |
 |---|---|---|
 | 1. Using types | Annotations, interfaces, unions, utility types (`Partial`, `Pick`, `ReturnType`, `Awaited`) | Everywhere |
-| 2. Writing light types | Constrained generics, discriminated unions, `keyof`, indexed access (`DataModule["createSource"]`), `satisfies`, `as const`, schema-derived types | Everywhere |
+| 2. Writing light types | Constrained generics, discriminated unions, `keyof`, indexed access (`Storage["deleteObject"]`), `satisfies`, `as const`, schema-derived types | Everywhere |
 | 3. Type gymnastics | Conditional types with `infer`, recursive types, template literal types, key-remapping mapped types | Only in small shared helpers that wrap a library's generics |
 
 Keep feature code at levels 1 and 2. Level 3 means a type you write yourself; composing built-in utility types stays at levels 1 and 2 however deeply it nests. Level 3 lives only in small shared helpers that wrap a library's generics, such as a validation helper. Each such helper gets a one-line comment saying what it infers. A shared helper that writes level-3 types, or passes a library's generics through, gets a type test: Vitest's `expectTypeOf` in a `*.test-d.ts` file. A failed `expectTypeOf` is a compile error, so the `tsc --noEmit` gate already checks it, with no separate `vitest --typecheck` run. If a type is harder to read than the code it describes, simplify it, even at the cost of a little duplication.
