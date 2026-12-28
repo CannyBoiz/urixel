@@ -34,3 +34,33 @@ jobs:
       - run: uv run lint-imports
       - run: uv run pytest
       - run: uv run pytest -m integration
+
+  hono-example:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: examples/hono-sources-api
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        # Over TCP, because the image's first server, which only sets up, listens on no port.
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 1s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # no version: reads packageManager
+        with:
+          package_json_file: examples/hono-sources-api/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: examples/hono-sources-api/.node-version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm db:migrate
+      - run: pnpm test

@@ -1,6 +1,6 @@
 # Urixel
 
-**Experimental · 0.0.10.** This version covers the plugin and all four skills.
+**Experimental · 0.0.11.** This version covers the plugin and all four skills.
 
 Urixel ships four agent skills for Codex, Claude Code and Antigravity (`agy`): server-side TypeScript, server-side Python, pnpm dependency management and eval-first ML and LLM work. All three tools read the same [skill files](plugins/urixel/skills/). Shared terms live in [GLOSSARY.md](GLOSSARY.md) and design decisions in [docs/adr/](docs/adr/).
 
@@ -167,3 +167,13 @@ Then publish a GitHub release tagged `v<version>` on `main`, titled with its tag
 ### Python reference example
 
 `examples/python-sources-api` is the project the [Python example](plugins/urixel/skills/cannyboiz-python-style/references/example.md) is copied from. After changing it, run its gates, then `python3 scripts/build-python-example.py` to copy it into the skill.
+
+### Hono example
+
+`examples/hono-sources-api` is the project the code in the [Hono guide](plugins/urixel/skills/cannyboiz-typescript-style/references/hono.md) comes from. Change the project first, run its checks, then copy the changed code into the guide. `uv run scripts/check.py` fails while they differ. A block that starts with `// Shape only` isn't compared.
+
+```sh
+export DATABASE_URL=$(scripts/postgres.sh start)
+cd examples/hono-sources-api
+pnpm install && pnpm build && pnpm typecheck && pnpm lint && pnpm db:migrate && pnpm test
+```
