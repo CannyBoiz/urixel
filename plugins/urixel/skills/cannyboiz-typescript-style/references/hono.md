@@ -219,6 +219,8 @@ test("validateJson gives the handler the schema's output type", () => {
 
 #### R16 · HTTP tests, the Hono half (KEEP)
 
+Run two tiers: a default tier with injected fakes and no Docker, and an integration tier on real PostgreSQL. Run lint, type-checking and the default tier while editing, and the PostgreSQL tier before handoff.
+
 Route tests call `app.request(...)` on the app `createBackendApp` builds. The default tier passes fakes in; the integration tier passes the real data module on real PostgreSQL.
 
 #### R17 · Strict fakes, the Hono half (KEEP)
