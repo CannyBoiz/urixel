@@ -23,6 +23,10 @@ _Avoid_: install, enable
 What the official NestJS documentation and `nest new` produce for the project's major version. Where the documentation offers several options, it is the one this skill names.
 _Avoid_: Modern Nest, Nest purist, Nest standard
 
+**Operation function**:
+An exported function that does one database job for a route, in at most one transaction. It receives the database as its first argument and keeps nothing between calls.
+_Avoid_: plain operation, service function, transaction script
+
 **Python purist**:
 A developer who writes idiomatic, mainstream Python, by PEP 8 and the FastAPI, Pydantic and pytest docs. `cannyboiz-python-style` follows the Python purist wherever a TypeScript rule conflicts with it (ADR 0004).
 _Avoid_: Pythonic, typical Python
